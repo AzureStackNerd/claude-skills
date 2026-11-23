@@ -235,8 +235,20 @@ estimate of the GO can still move there.
    ready; send it work only after that line. The pair designs without you, apart from your relay; a point that would
    change an AC comes to you and goes to the stakeholder, one question each, and their answer goes back to both.
    Gate 2 ends when the Developer reports READY and the Architect AGREED.
+   **Live smoke before the build.** When an AC depends on what Claude does with a skill's or a tool's text over
+   behaviour that already exists, the Developer writes the exact candidate text of that path, as the pair settled it,
+   to `<refinement>.candidate.md` at gate 2, and you run the riskiest path with that text yourself, three times, right
+   after gate 2 and before the TestWriter's rows and the build, and read every answer. A miss goes back to the pair at
+   gate 2, not to a review round: on one story the live check after the review found that Claude skipped a step every
+   time, after six hours of build, proofs and review that no code review could have caught. Where the path needs
+   behaviour the build has yet to write, there is no smoke before the build: run that path live yourself after the
+   build, three times, before the review, and a miss goes back to the pair as a fix before the review starts. Tell the
+   Scrum Master each gate's start time when its first brief goes out, and gate 2's end time, which no check of its own
+   marks (brief 6).
 5. **Build, and run the whole suite the first time the touched files go green**, not at the end. Give the Developer
-   brief 4a and the TestWriter brief 4b. The Architect stays: the Developer takes every problem to it, the pair
+   brief 4a and the TestWriter brief 4b; the TestWriter goes first, and the Developer's first edit waits for its cases
+   per AC and rows per branch, each red on the base or green with its reason (brief 4b, "Before the build"). The
+   Architect stays: the Developer takes every problem to it, the pair
    records a changed choice as a How line, and only a problem that changes an AC comes to you as BLOCKED. The Developer
    keeps `<refinement>.gate3.md` and the TestWriter `<refinement>.gate3-tests.md` beside the refinement, appended after
    each area, so a replacement reads the file instead of rebuilding the state from a message (one story lost half an
@@ -268,7 +280,8 @@ and a design document it named 133.6k. Eight agents reading the whole refinement
   it read those; the whole refinement is for gate 1 and the gate-2 pair, never for a fix round. A fix-round brief
   names the findings and the rows they touch, and says "read only those rows".
 - **One reader per question.** The gate-2 pair, the Reviewer and the product owner each read the refinement once for
-  their own gate; the TestWriter reads only the rows its sites serve, and the Scrum Master reads it not at all, since
+  their own gate; the TestWriter reads the ACs, the scenario rows and the How lines before the build and only the rows
+  its sites serve after it, and the Scrum Master reads it not at all, since
   its checks are scripts and a diff. A second agent that re-reads the refinement to check the first — a line check
   beside a review, say — is usually the cheaper one to drop: the pair already checks its own lines, and the Reviewer
   is the independent read.

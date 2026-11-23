@@ -58,6 +58,11 @@ and optionally the stakeholder's name (`"stakeholder"`), which the refinement ch
 
 **Upgrading to delivery 0.3.0:** a refinement whose points end in `(<a person's name>, <date>)` fails gate 1 until the
 repository's project file sets `"stakeholder": "<that name>"`; `(stakeholder, <date>)` always passes.
+**Upgrading to delivery 0.5.0:** the skill itself now carries five rules a project may have kept in its
+`briefRules`: an open point's options go out only priced, the TestWriter's cases per AC and rows per branch are red on
+the base before the Developer's first edit, the riskiest live path runs right after gate 2, findings of one cause are
+one finding, and each gate report carries its start and end time. Remove such lines from `briefRules`, or every brief
+carries them twice.
 `plugins/delivery/skills/delivering-a-story/project-file-template.md` describes every field and shows a filled example.
 In a repository without one, the skill stops at the start of a story and offers to write it.
 
@@ -66,7 +71,7 @@ In a repository without one, the skill stops at the start of a story and offers 
 Scripts use Node's standard library only. From the repository root:
 
 ```shell
-node --test --test-concurrency=4 plugins/delivery/skills/delivering-a-story/check-refinement.test.mjs plugins/delivery/skills/delivering-a-story/check-gate.test.mjs tests/no-project-specifics.test.mjs tests/session-plugin.test.mjs tests/reader.test.mjs
+node --test --test-concurrency=4 plugins/delivery/skills/delivering-a-story/check-refinement.test.mjs plugins/delivery/skills/delivering-a-story/check-gate.test.mjs tests/no-project-specifics.test.mjs tests/delivery-speed-rules.test.mjs tests/session-plugin.test.mjs tests/reader.test.mjs
 claude plugin validate .
 pwsh -NoProfile -Command "Invoke-Pester -Path plugins/session/scripts/Test-Handoff.Tests.ps1"
 ```

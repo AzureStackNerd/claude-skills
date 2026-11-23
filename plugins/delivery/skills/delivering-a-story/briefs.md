@@ -33,7 +33,8 @@ ACs, rows and design sections a gate needs (SKILL.md, "Cost").
   owner). The product owner relays it whole with `hc send` and brings the answer back the same way (SKILL.md, "The
   setup: herdr panes"). "Message the Architect" below means exactly that.
 - **One writer per file.** The Architect writes the refinement, the product owner only its answers to open points, and
-  the Developer only its "How" section; the Developer writes the source and the docs, the TestWriter the tests. Before
+  the Developer only its "How" section and `<refinement>.candidate.md`; the Developer writes the source and the docs,
+  the TestWriter the tests. Before
   starting a pane that will write the tree, close every pane of this story that has touched it: a pane whose turn
   failed ("Prompt is too long", a 403) is **not** gone, it wakes on its next message and writes under its replacement.
   Close it with `hc kill <name>` and `hc rm <address>`, and check with `hc ls` that it is gone, never
@@ -92,9 +93,15 @@ ACs, rows and design sections a gate needs (SKILL.md, "Cost").
   with. Only when no value cut exists, write `no: no value cut exists; <why>` and name what it waits
   on.
 - A second round, when the product owner sends gaps back, adds the rows and moves the how it names, and nothing else;
-  the Developer recounts only if a row it adds changes the count.
-- Return: the checker's output, the estimate with the Developer's count, and the open points, each with the options
-  you see; or NO VALUE ALONE.
+  the Developer recounts only if a row it adds changes the count, and prices every option still unpriced.
+- **Every option of an open point carries its price, in your report.** Before an open point leaves you, each of its
+  options gets the Developer's count for it and what would make it true: the files it touches and any new record,
+  field or carrier it needs (a fact about the code, in your report, never a design in the refinement). An option
+  without both is marked unpriced: on one story an option sent as "the AC as written" with no price grew the story
+  from 3 to 8 points over two extra rounds of questions, because the record format and the carrier it needed were
+  found only after it was picked.
+- Return: the checker's output, the estimate with the Developer's count, and the open points, each with its options
+  and their prices; or NO VALUE ALONE.
 
 ## 1b. Sizing (Developer): how big, from the code
 
@@ -107,6 +114,8 @@ ACs, rows and design sections a gate needs (SKILL.md, "Cost").
   source and of tests. Send the Architect that count and the points it gives (1, 2, 3, 5 or 8; above 8 is a split by
   value).
 - Send the Architect, in the same message, each moment, place or stored state the code touches that no row names.
+- Price each option of each open point the same way: the points it adds, the files it touches and any new record,
+  field or carrier it needs, read in the code, not inferred from the option's name.
 - A design question you meet goes to the Architect for "Notes for gate 2"; you choose no design yet.
 - Return: your count, your points, and the rows you found missing.
 
@@ -141,7 +150,11 @@ ACs, rows and design sections a gate needs (SKILL.md, "Cost").
   TestWriter where a choice is hard to test.
 - Neither of you changes, narrows or drops an AC: send such a point to `main` with the options, and wait.
 - You alone write the "How" section of the refinement: one line per settled choice, `- <choice>: <why> (architect and
-  developer, <YYYY-MM-DD>)`. Then send `main` READY with the How lines and your estimate if it moved.
+  developer, <YYYY-MM-DD>)`. Two kinds are always among them when they apply: the name and inputs of each new entry
+  point the user will call, so the TestWriter can write its rows before the build; and, when an AC depends on what
+  Claude does with a skill's or a tool's text, a line pointing to `<refinement>.candidate.md` beside the refinement,
+  which holds the exact candidate text of the riskiest path, for the live smoke. Then send `main` READY with the How
+  lines and your estimate if it moved.
 
 ## 3. Judge and answer (the product owner's own step, no agent brief)
 
@@ -165,6 +178,8 @@ own point.
   writing the file:
   `- [x] <point> Answer: <answer> Serves: <...> (product owner, <YYYY-MM-DD>)`.
 - A how-question among the points is not yours: it goes with the gaps, to "Notes for gate 2", for the pair.
+- An option marked unpriced goes back to the pair with the gaps, for the second run. One still unpriced after that run
+  reaches the stakeholder only named as unpriced, with the Developer's reason; never as a plain choice.
 - A point whose answer would change, narrow or drop an AC, or cross a decision of the stakeholder's, is not yours
   either: ask the stakeholder, one question per point with the options and your recommendation, and record their
   answer as `(stakeholder, <YYYY-MM-DD>)`, or with the name the project file's `"stakeholder"` sets. In autonomous
@@ -180,6 +195,9 @@ own point.
 
 - Build the story as refined and as the How lines say. A new file is written whole in one Write; edits to an existing
   file are grouped per function. You write the source and the docs; the TestWriter writes the tests (brief 4b).
+- Make your first edit only after the TestWriter reports its cases per AC and its rows per branch, each red on the
+  base or green with its reason (brief 4b, "Before the build"); read the code you will change and order your edits
+  while it writes them, then build until they go green.
 - Test runs: run exactly the test files the product owner listed (every test file importing a module the change
   touches) with the tests command, plus the quick checks (`node <skill dir>/check-gate.mjs` from the repository root);
   never the whole suite, which is the Scrum Master's run. If you touch another module, grep its importers and run
@@ -210,7 +228,8 @@ own point.
 
 - A fix-round brief is this brief plus the findings to fix, and one line per state the fixed code's input can be in,
   with what the fix does there, checked in code: a fix adds behaviour, and its edges are where re-reviews find the
-  next defect. The test list is never narrower than the list of sites the fix changes; the TestWriter gets brief 4b
+  next defect. A finding that names a rule is fixed in every branch it lists, in one pass. The test list is never
+  narrower than the list of sites the fix changes; the TestWriter gets brief 4b
   for the sites the fix changes. It names the rows each finding touches and says to read only those: a fix round
   does not re-read the refinement or the design docs, and it does not re-read the code it is not changing (SKILL.md,
   "Cost").
@@ -219,9 +238,19 @@ own point.
 
 - You write the test for each code site the Developer changes and prove each one red. You write the tests only, never
   the source. At gate 2 the pair may ask you how a choice can be tested; answer, and decide no design.
-- Read: the Developer's `## Sites` in `<refinement>.gate3.md`, the ACs and scenario rows those sites serve, the proving
-  tests the refinement names, and the code of each site. Not the rest of the refinement, and the design docs only
-  where a row rests on one.
+- **Before the build**, right after gate 2 (and after the live smoke, when the story has one) and before the
+  Developer's first edit, read the ACs, the scenario rows and the How lines, and write one end-to-end case per AC and
+  one row per branch of the behaviour: each input the scenario rows name crossed with each stored state that reaches
+  it. Drive each through the entry point the user calls (a command, a tool, a hook), never through a function the
+  build has yet to write, so a row fails on its own assertion and not at import; an entry point that does not exist
+  yet is named, with its inputs, in a How line by the pair, never invented by you. See each one red on the base, its
+  own failure line quoted, or green with one line saying why that behaviour must stay as it is. Report them to `main`
+  and the Developer; the per-site rows and mutations below follow the build. Defects found by rows written after the
+  build arrive one fix round at a time: on one story 4 came from rows written after the build, 6 from the review and
+  3 from the re-review, each round a Developer turn, re-proofs and a review.
+- After the build, read: the Developer's `## Sites` in `<refinement>.gate3.md`, the ACs and scenario rows those sites
+  serve, the proving tests the refinement names, and the code of each site. Not the rest of the refinement, and the
+  design docs only where a row rests on one.
 - Run only the test files you touch and those the product owner listed, with the tests command; never the whole
   suite.
 - A test row's expectation is re-derived from the scenario row, never pasted from what the code prints: a copy can
@@ -265,6 +294,9 @@ own point.
   diff for defects with an effect. Read the AC table, the How lines and the rows the proving tests name; the design
   docs only where an AC rests on one.
 - The brief lists ACs, states and How lines, never the Developer's limitation as a constraint to respect.
+- Findings that share a cause are one finding: name the rule they break ("one function decides X here") and every
+  branch that must follow it, never its symptoms one by one. Reported as two symptoms, one story's fix patched one
+  branch and a third review round found the other.
 - Return: APPROVE or CHANGES, the AC table with your own Met column, then each finding as `file:line`, defect, failing
   input.
 
@@ -274,6 +306,10 @@ own point.
   refinement, code or test, choose no fix, answer no point, and never say how to fix. A failure goes back with the
   check's own lines to whoever owns the failing part.
 - Read no refinement prose: your checks are scripts, the gate files and a diff.
+- Each gate report opens with that gate's start and end time (HH:MM): the start is the time `main` gives you when the
+  gate's first brief goes out, the end the time of the gate's PASS, or, for a gate no check of yours closes (gate 2
+  ends on READY and AGREED), the end time `main` gives you. The retrospective opens with the story's time per
+  gate, so a change to how stories run can be judged against earlier stories by its numbers.
 - Gate 1: `node <skill dir>/check-refinement.mjs <refinement>` from the repository root, whose project file says
   which test file names count. Report PASS, or each failure and whose it is: an open
   point is the product owner's (a what-point) or the stakeholder's (an AC change); any other failure is the
