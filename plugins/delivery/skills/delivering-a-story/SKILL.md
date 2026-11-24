@@ -45,7 +45,8 @@ brief carries; and what makes a story done there.
 
 - **Product owner**: the main session. Decides what and when: the order of the backlog, the user story, its value and
   its ACs, and every what-point of a refinement (scope, value, what an AC promises). Writes every brief, asks the
-  stakeholder for the GO and for every change to an AC, and relays the messages between panes. Decides no how.
+  stakeholder for the GO and for every change to an AC, and reads what the panes send it; the panes message each other
+  directly. Decides no how.
 - **The Developers**: the Architect, the Developer (who builds; "the builder" in older notes), the TestWriter and the
   Reviewer, with no hierarchy among them. The Developers who will do the work size the story, and they decide how it is
   built, together: a design question met while refining goes to "Notes for gate 2", and at gate 2 the Architect and the
@@ -55,7 +56,9 @@ brief carries; and what makes a story done there.
 - **Scrum Master**: facilitates and decides no content. It runs `check-refinement.mjs` and `check-gate.mjs`, keeps the
   four gates and the Definition of Done (gate 4's "Passes when", a test seen red and the docs named for every changed
   site), compares the site-to-test table with `git diff`, and reports each gate's status to the product owner (brief 6).
-  It leads the story's retrospective and saves the panes' lessons with the endsession skill (step 7).
+  It watches the panes' messages to each other at every gate, and whenever the product owner asks, and sets a process
+  slip straight with that pane directly. It leads the story's retrospective and saves the panes' lessons with the
+  endsession skill (step 7).
 - **The stakeholder**: accountable for every change to an AC and for the GO to build and to release; consulted on
   what. There is no refiner role (refinement is the team's activity) and, outside autonomous mode, no separate deciding
   architect.
@@ -94,7 +97,8 @@ back. A gate the checker fails is never passed this way: an estimate above 8 is 
 ## The setup: herdr panes
 
 The team runs in herdr panes, never as Agent-tool teammates in the main session: the stakeholder can watch each role
-work in its own pane. A relay mistake between panes is fixed in the relaying, not by leaving the panes. Switching
+work in its own pane. A message gone astray between panes is set straight by the Scrum Master or the product owner,
+not by leaving the panes. Switching
 mid-story from teammates to panes: stop the teammates, then start fresh panes that read the story's gate files
 (refinement, `<refinement>.gate3.md`, `<refinement>.gate3-tests.md`) instead of rebuilding the state from messages.
 
@@ -137,11 +141,16 @@ hc run --bg --name scrummaster claude --name ScrumMaster --model sonnet --effort
   that path when the bare name is not found.
 - **Read a pane after starting it.** A pane that fails its first task (an API error, a login prompt) is replaced:
   close it with `hc kill <name>` and `hc rm <address>` first, then start the replacement under the same name.
-- **The product owner relays every message**, the pair's included, until panes are proven to message each other
-  directly: `hc send <pane> "<text>"` delivers it, `hc wait --children any` returns when a pane's turn ends, and
-  `hc read <pane>` gives the answer. A pane addresses a message by ending its turn with it, first line
-  `TO <pane>:` (`briefs.md`, "Every agent"). The product owner passes each message on whole and adds nothing: relaying
-  is not deciding how. Read a pane before sending it work: a dialog open in it blocks the task.
+- **Panes message each other directly**, with `hc send <pane> '<text>'` from their own turn (single quotes: backticks
+  inside double quotes run as a command; a long message goes in a file, sent by its path). The message arrives as
+  `<hc from="tNN name">…</hc>`, so the receiver knows the sender by name and replies to it the same way; a message
+  to a pane that is busy arrives mid-turn and is handled in that turn. Each message starts with its sender's name
+  (`FROM developer:`), so a reader of the pane's screen sees who wrote it. Measured before this became the default: a
+  round trip between two panes took about 25 seconds, with no relay through the product owner.
+- **What is the product owner's or the stakeholder's goes to `main`**: a pane ends its turn with a `TO main:` block for
+  an AC change, a what-point, a question for the stakeholder, and READY, AGREED, DONE or BLOCKED. The product owner
+  waits with `hc wait --children any`, reads those blocks with `hc read <pane>`, and answers there; it does not pass
+  the pair's own messages on. Read a pane before sending it work: a dialog open in it blocks the task.
 
 A story runs in one session, with a handoff only at its end, never between its gates. That holds for the panes, which
 live for one story, while the product owner's session stays across stories and writes the handoff; the story's lessons
@@ -256,7 +265,7 @@ estimate of the GO can still move there.
 4. **Design.** After the GO, give the Architect brief 2a and the Developer brief 2b: the same two as at gate 1 when
    they still run, else fresh ones that read the refinement. Give the Developer and the TestWriter the test files that
    import each module the change may touch (grep the tests for its importers). Each opens by telling `main` it is
-   ready; send it work only after that line. The pair designs without you, apart from your relay; a point that would
+   ready; send it work only after that line. The pair designs without you, messaging each other directly; a point that would
    change an AC comes to you and goes to the stakeholder, one question each, and their answer goes back to both.
    Gate 2 ends when the Developer reports READY and the Architect AGREED.
    **Live smoke before the build.** When an AC depends on what Claude does with a skill's or a tool's text over
@@ -289,7 +298,7 @@ estimate of the GO can still move there.
    by line before you report. A fix round goes to the same pair and TestWriter. After the last review, close the
    panes, once the story is done (by the project file's done rule, when it has one), merged and pushed, after a
    retrospective: ask each pane for its lessons in two or three lines (corrections it got, mistakes it made, what it
-   would do differently) and relay them whole to `scrummaster`, which saves them with the endsession skill and reports
+   would do differently), each sent by the pane to `scrummaster` directly; tell `scrummaster` which panes will send lessons, so it saves them, with the endsession skill, only once all have arrived, and reports
    what it saved (brief 6); lessons kept in your own context can be lost to compaction. Only then close each pane with
    `hc kill <name>` and `hc rm <address>`.
 
@@ -314,7 +323,7 @@ and a design document it named 133.6k. Eight agents reading the whole refinement
   the build's message history.
 - **A short report is a cheaper report.** Fifteen lines, verdict first, is in every brief because a 60-line report is
   re-read by the product owner and often quoted back to the Developer; it is also what `hc read`
-  returns and what the product owner relays.
+  returns and what the receiving pane reads.
 - **Do not re-read what you just wrote.** After an edit the file's state is known; read it only when a teammate has
   written to it since (check the mtime) or when a finding argues about its text.
 
@@ -325,7 +334,8 @@ and a design document it named 133.6k. Eight agents reading the whole refinement
 | A code comment explains why an AC does not hold at some moment, place or case | An unmet AC decided by the Developer: BLOCKED |
 | "A plan finding (or a performance, or a constraint) justifies leaving AC n out" | A conflict between two requirements is a what-point: the product owner decides it, recorded in the refinement; if the answer narrows the AC, the stakeholder does |
 | The Architect marks its own open point `- [x]`, or a resolved point ends with a Developer's role | Nobody decided it: the product owner answers it, or the stakeholder when it changes an AC; the checker fails any other decider |
-| The product owner settles a design question, or shortens or answers a message it should relay | What and how mixed: a design question goes to the pair, and a relayed message goes on whole |
+| The product owner settles a design question, or answers a message meant for the pair | What and how mixed: a design question goes to the pair, who settle it between them |
+| A pane changes, narrows or drops an AC in a message to another pane | The Scrum Master sets it straight with that pane directly; the point goes to `main` with its options, for the stakeholder |
 | The Scrum Master edits a file, picks a fix or answers a point | Facilitation turned into content: it reports the gate status and whose each failure is, nothing more |
 | The Developer edits a test file, the TestWriter mutates a file in the working tree, or the Developer edits a file under mutation without the TestWriter's answer | Two writers on one file: the Developer's runs go red on a mutant, a restore wipes an edit, or a mutation proves an old version |
 | A site-to-test row counts as proved though its site was edited after it went red | A stale proof: the row is unproved until the TestWriter mutates the site again; its "Proved on" hash shows it |

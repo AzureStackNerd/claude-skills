@@ -69,6 +69,9 @@ slim by default: one common brief per story and a short role brief per pane. The
 against its own diff before DONE. Mutation runs are counted from the sites instead of capped at 15. In "Dimensions",
 a letter before a dimension (`A1.`, `B1.`) names its independent set, and the checker prints one product per set; a
 refinement without letters reads as before. A resolved point may wrap over indented lines.
+**Upgrading to delivery 0.7.0:** panes message each other directly with `hc send <pane>` instead of through the
+product owner; what is the product owner's or the stakeholder's still goes to `main` as a `TO main:` block. The Scrum
+Master reads every pane at each gate and sets a process slip straight with that pane directly.
 `plugins/delivery/skills/delivering-a-story/project-file-template.md` describes every field and shows a filled example.
 In a repository without one, the skill stops at the start of a story and offers to write it.
 
@@ -77,7 +80,7 @@ In a repository without one, the skill stops at the start of a story and offers 
 Scripts use Node's standard library only. From the repository root:
 
 ```shell
-node --test --test-concurrency=4 plugins/delivery/skills/delivering-a-story/check-refinement.test.mjs plugins/delivery/skills/delivering-a-story/check-gate.test.mjs tests/no-project-specifics.test.mjs tests/delivery-speed-rules.test.mjs tests/delivery-slim-rules.test.mjs tests/session-plugin.test.mjs tests/reader.test.mjs
+node --test --test-concurrency=4 plugins/delivery/skills/delivering-a-story/check-refinement.test.mjs plugins/delivery/skills/delivering-a-story/check-gate.test.mjs tests/no-project-specifics.test.mjs tests/delivery-speed-rules.test.mjs tests/delivery-slim-rules.test.mjs tests/delivery-direct-messages.test.mjs tests/session-plugin.test.mjs tests/reader.test.mjs
 claude plugin validate .
 pwsh -NoProfile -Command "Invoke-Pester -Path plugins/session/scripts/Test-Handoff.Tests.ps1"
 ```

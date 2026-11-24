@@ -35,8 +35,9 @@ cost the hours. The product owner writes, in the story's scratch path:
 - **One common brief**, once per story: the end state in two lines and how this story serves it; the backlog item and
   the docs or rows it builds on, by section, not whole; where the work lives (the worktree or branch, absolute paths,
   and that the panes never write anywhere else); the time box with a target time per gate; the project file's brief
-  rules; the message rules below (TO blocks, one message per settled point, never wait, sleep or poll); and what not
-  to read.
+  rules; the message rules below (`hc send` to the other pane, in single quotes, starting with `FROM <pane>:`; a
+  `TO main:` for what is main's; an AC change is never decided between panes; one message per settled point; end your
+  turn only to wait for an answer you need, never wait, sleep or poll); and what not to read.
 - **One role brief of about fifteen lines per pane, per gate**: it points at the common brief and at its own section of
   this file only, never at SKILL.md, and names the ACs, rows and files its work touches. The gate-1 and gate-2
   briefs, and a deciding architect's, say what the pane may not do: no test suites and no probe scripts, one pass
@@ -46,10 +47,17 @@ cost the hours. The product owner writes, in the story's scratch path:
 
 ## Every agent, whichever gate
 
-- **How a message travels.** You are a herdr pane and cannot reach another pane yet: end your turn with the message, its
-  first line `TO <pane>:` (`architect`, `developer`, `tester`, `reviewer`, `scrummaster`, or `main` for the product
-  owner). The product owner relays it whole with `hc send` and brings the answer back the same way (SKILL.md, "The
-  setup: herdr panes"). "Message the Architect" below means exactly that.
+- **How a message travels.** You are a herdr pane: send a message to another pane yourself, with
+  `hc send <pane> '<text>'` in the foreground (`architect`, `developer`, `tester`, `reviewer`, `scrummaster`; on Windows
+  `hc` may sit at `%LOCALAPPDATA%/Programs/herdr-core/hc.exe`). End your turn after it only when you need its answer
+  before you can go on: the answer arrives as your next turn. A message that needs no answer (your sites sent to the
+  TestWriter, a site you edited) is sent and you go on working. Start it with `FROM <your pane>:`. Put the text in single quotes, because backticks inside double quotes run as a
+  command; for a long message, or one holding a single quote, write it to a file under the scratch path and send its
+  path. A message to you arrives as `<hc from="tNN name">`: answer that pane the same way; one sent to you while you
+  work arrives mid-turn, at its next step. "Message the Architect" below means exactly that.
+- **What is `main`'s goes to `main`**, as a `TO main:` block at the end of your turn: an AC change, a what-point, a
+  question for the stakeholder, and READY, AGREED, DONE or BLOCKED. A point that changes, narrows or drops an AC is
+  never decided between two panes; the Scrum Master sets a pane straight that does.
 - **One writer per file.** The Architect writes the refinement, the product owner only its answers to open points, and
   the Developer only its "How" section and `<refinement>.candidate.md`; the Developer writes the source and the docs,
   the TestWriter the tests. Before
@@ -60,7 +68,8 @@ cost the hours. The product owner writes, in the story's scratch path:
 - **A dead agent's state goes on disk as it is made**, never only in its report: the site list, each test and its red
   line, each mutation, and what is still open, appended to the story's gate files as each area finishes. A
   replacement then reads those files instead of rebuilding the state from a message. A message sent to a busy agent
-  is read only after its run ends: settle changes to a brief before the work starts, not halfway.
+  arrives mid-turn, at its next step, so a correction lands at once; a change to a brief is still settled before the
+  work starts, not halfway, since work already done does not undo itself.
 - **A claimed defect quotes the line from disk, with its mtime read first.** A teammate rewriting a file while another
   reads it reports a state that was real minutes earlier; two of one story's defect reports were against text that
   had already been fixed. Quote the line you mean, verbatim, before calling it wrong.
@@ -332,6 +341,14 @@ own point.
   refinement, code or test, choose no fix, answer no point, and never say how to fix. A failure goes back with the
   check's own lines to whoever owns the failing part.
 - Read no refinement prose: your checks are scripts, the gate files and a diff.
+- **Watch the messages between panes**, at every gate and whenever `main` asks: read each pane with
+  `hc read <pane> --lines 80`. When a message breaks the process (a pane changes, narrows or drops an AC on its own;
+  two panes write one file; a stream of follow-ups instead of one message per point; a message that should have gone
+  to `main`), set it straight with that pane directly: one short message naming the rule and what to do instead (an
+  AC point goes to `main` with its options). A message that proposes to drop, skip, change or work around an AC or a
+  scenario row (an `AC<n>` or `S<n>`) goes to `main` without judging whether it narrows the AC: tell that pane to send
+  it to `main`, and say so in your report. You decide no content. Tell `main` in your next report what you saw, whom
+  you corrected and by which rule.
 - Each gate report opens with that gate's start and end time (HH:MM): the start is the time `main` gives you when the
   gate's first brief goes out, the end the time of the gate's PASS, or, for a gate no check of yours closes (gate 2
   ends on READY and AGREED), the end time `main` gives you, and the time used against the story's time box. The
@@ -355,8 +372,10 @@ own point.
   its proof, and it goes back to the TestWriter.
 - Gate 4: compare the Developer's AC table with the Reviewer's, line by line, and name each AC where the Met columns
   differ.
-- Retrospective, at the story's end, before the panes close: `main` relays each pane's lessons (two or
-  three lines each: corrections it got, mistakes it made, what it would do differently). Add your own, then run the
+- Retrospective, at the story's end, before the panes close: `main` tells you the panes whose lessons to expect, and
+  each sends you its lessons directly (two or three lines each: corrections it got, mistakes it made, what it would do
+  differently). End your turn after each one that arrives; save only once every one of them has arrived, or once
+  `main` says one will not come. Add your own, then run the
   endsession skill with the Skill tool (a `/endsession` sent with `hc send` arrives as plain text) to save them as
   memories, and report to `main` each memory you saved, by id and title. Without an endsession skill, write the
   lessons to `<refinement>.retro.md` beside the refinement and report its path.
