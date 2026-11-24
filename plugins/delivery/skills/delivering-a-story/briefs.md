@@ -26,6 +26,24 @@ ACs, rows and design sections a gate needs (SKILL.md, "Cost").
 | 5 | the Reviewer, independent | gate 4 |
 | 6 | the Scrum Master runs the checks and reports each gate's status, then leads the retrospective | every gate, story's end |
 
+## The brief files
+
+Slim briefs are the default. A story with them ran its four gates in two and a half hours, where the same panes with
+long briefs had taken most of a day; the relay between panes cost seconds, the briefs and the rounds they set off
+cost the hours. The product owner writes, in the story's scratch path:
+
+- **One common brief**, once per story: the end state in two lines and how this story serves it; the backlog item and
+  the docs or rows it builds on, by section, not whole; where the work lives (the worktree or branch, absolute paths,
+  and that the panes never write anywhere else); the time box with a target time per gate; the project file's brief
+  rules; the message rules below (TO blocks, one message per settled point, never wait, sleep or poll); and what not
+  to read.
+- **One role brief of about fifteen lines per pane, per gate**: it points at the common brief and at its own section of
+  this file only, never at SKILL.md, and names the ACs, rows and files its work touches. The gate-1 and gate-2
+  briefs, and a deciding architect's, say what the pane may not do: no test suites and no probe scripts, one pass
+  from the code and the named docs. The build and review briefs keep their own runs and probes.
+- **The what-points already known go into the Architect's gate-1 brief**, each with the facts the product owner has,
+  so the pair prices their options in the one run and no extra round discovers them.
+
 ## Every agent, whichever gate
 
 - **How a message travels.** You are a herdr pane and cannot reach another pane yet: end your turn with the message, its
@@ -221,7 +239,13 @@ own point.
   comment.
 - **Stop rule.** If an AC cannot be met as written: stop at once and send `main` BLOCKED with the AC, what conflicts,
   and the options you and the Architect see. Do not meet the AC "differently".
-- Return to `main`: DONE with the AC table, its "Test row" and "Seen red" taken from the TestWriter's file, or BLOCKED.
+- **Check every How line against your own diff before DONE.** For each How line, quote the hunk that carries it, or
+  say it has none. A How line with no hunk, or a hunk that does what its line does not say, is fixed, or taken to the
+  Architect, before you report. A How line that says a rule is judged as an existing one judges it (as a hook judges a
+  call, say) is carried by a hunk that calls that existing function, never a neighbouring one that judges something
+  else: most findings of a first review are code that departed from a How line the pair had agreed.
+- Return to `main`: DONE with that How-line list and the AC table, its "Test row" and "Seen red" taken from the
+  TestWriter's file, or BLOCKED.
 
   | AC | Test row | Seen red | Met |
   | --- | --- | --- | --- |
@@ -272,15 +296,17 @@ own point.
   row command, checking that the row's own result line is in the output: a filter that matches no row can still
   report a passing count) and restores from the saved file, in one shell chain;
   never `git checkout` to restore. When the Developer asks to edit a file you are mutating, finish or stop that site
-  and answer before it edits; refresh the copy after. At most 15 test runs for all mutations together; past that,
-  stop and name the sites left. No mutation while the Scrum Master runs the whole suite.
+  and answer before it edits; refresh the copy after. Mutate files under the project file's source paths only, never
+  scratch scripts. Count the runs from the Developer's sites (one per site and one per behaviour of a new site, plus
+  the re-proof of every proof whose file's hash moved) and ask `main` for that number once; `main` grants it whole, so
+  "no run left" is never the reason a site stays unproved. No mutation while the Scrum Master runs the whole suite.
 - **Keep `<refinement>.gate3-tests.md` up to date** (`## Site to test`: one row per row of the Developer's site list,
   its test, the red line, and "Proved on": the `git hash-object` of the site's file in the copy after the restore,
   unmutated, the same bytes as the working tree at refresh;
   `## Mutations`: each mutation and the failure line it produced), appending after each site.
 - **A proof goes stale when its site changes.** When the Developer tells you it edited a proved site, mark that row
   unproved at once (its "Seen red how" becomes `unproved: site edited`) and mutate it again before the gate, with a
-  new red line and hash. Re-runs count against the 15.
+  new red line and hash. Re-runs are counted with the edit that made them, and asked for with it.
 - Return to `main`: DONE with the site-to-test table, or the sites left and why.
 
   | Site (file:line) | Test | Seen red how | Proved on |
@@ -308,8 +334,9 @@ own point.
 - Read no refinement prose: your checks are scripts, the gate files and a diff.
 - Each gate report opens with that gate's start and end time (HH:MM): the start is the time `main` gives you when the
   gate's first brief goes out, the end the time of the gate's PASS, or, for a gate no check of yours closes (gate 2
-  ends on READY and AGREED), the end time `main` gives you. The retrospective opens with the story's time per
-  gate, so a change to how stories run can be judged against earlier stories by its numbers.
+  ends on READY and AGREED), the end time `main` gives you, and the time used against the story's time box. The
+  retrospective opens with the story's time per gate, so a change to how stories run can be judged against earlier
+  stories by its numbers.
 - Gate 1: `node <skill dir>/check-refinement.mjs <refinement>` from the repository root, whose project file says
   which test file names count. Report PASS, or each failure and whose it is: an open
   point is the product owner's (a what-point) or the stakeholder's (an AC change); any other failure is the

@@ -314,6 +314,53 @@ test('the size of the cross-product is printed as a note, so a 6 x 5 x 3 story i
   assert.match(notes.join('\n'), /the cross-product is 12 cells \(The write 3 x The scope 2 x The format 2\)/);
 });
 
+test('dimensions named with a set letter get a product per set, never the cross of independent sets', () => {
+  const text = refinement(dimensions([
+    DIMENSIONS_HEADER,
+    '| A1. The write | save, update, promote | S1 |',
+    '| A2. The scope | user, project | S2 |',
+    '| B1. The format | 1.0, 2.0 | S3 |',
+    '| B2. The reader | old, new, none | S4 |',
+  ].join('\n')));
+  const { failures, notes } = checkRefinement(text);
+  assert.deepEqual(failures, []);
+  const said = notes.join('\n');
+  assert.match(said, /set A is 6 cells \(A1\. The write 3 x A2\. The scope 2\)/);
+  assert.match(said, /set B is 6 cells \(B1\. The format 2 x B2\. The reader 3\)/);
+  assert.doesNotMatch(said, /36 cells/, 'the independent sets are never multiplied together');
+});
+
+test('a dimension without a set letter beside lettered ones is a set of its own, never crossed into theirs', () => {
+  const text = refinement(dimensions([
+    DIMENSIONS_HEADER,
+    '| A1. The write | save, update, promote | S1 |',
+    '| A2. The scope | user, project | S2 |',
+    '| The format | 1.0, 2.0 | S3 |',
+  ].join('\n')));
+  const said = checkRefinement(text).notes.join('\n');
+  assert.match(said, /set A is 6 cells/);
+  assert.match(said, /dimensions with no set letter are 2 cells \(The format 2\)/);
+  assert.doesNotMatch(said, /12 cells/);
+});
+
+test('a resolved point wrapped over indented lines is read whole: its Answer and Serves on later lines, its decider ending the last, pass', () => {
+  const wrapped = [
+    `- [x] ${POINT} The options were a cache or a read per call.`,
+    '  Answer: read the place per call instead, 1.2 ms measured.',
+    '  Serves: "a condition holds at every moment" (deciding architect, 2026-11-06)',
+  ].join('\n');
+  assert.deepEqual(failuresOf(refinement(point(wrapped))), []);
+});
+
+test('a wrapped resolved point still fails on what none of its lines holds, and a wrapped open point is one point', () => {
+  const noServes = [`- [x] ${POINT}`, '  Answer: read the place per call instead, 1.2 ms measured.', '  (deciding architect, 2026-11-06)'].join('\n');
+  failsWith(refinement(point(noServes)), /resolved point without "Serves:/);
+  const open = ['- [ ] Is the edit moment in scope?', '  It touches the edit hook as well.'].join('\n');
+  const opened = failuresOf(refinement(point(open))).filter((f) => /open point/.test(f));
+  assert.equal(opened.length, 1);
+  assert.match(opened[0], /Is the edit moment in scope\? It touches the edit hook as well\./, 'the open point is shown whole, its wrapped line included');
+});
+
 test('the command line prints the cross-product note beside PASS', () => {
   const dir = mkdtempSync(join(tmpdir(), 'check-refinement-dims-'));
   const file = join(dir, 'dims.md');

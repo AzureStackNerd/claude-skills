@@ -1,6 +1,6 @@
 ---
 name: delivering-a-story
-description: Use when refining, designing, building or reviewing a backlog story or bug with the Scrum team (Architect, Developer, TestWriter, Reviewer, Scrum Master) as herdr panes, before writing any brief for them, and whenever the Developer (the builder) hits an acceptance criterion it cannot meet as written
+description: Use when refining, designing, building or reviewing a backlog story or bug with the Scrum team (Architect, Developer, TestWriter, Reviewer, Scrum Master) as herdr panes, before writing any brief for them, and whenever the Developer (the builder) hits an acceptance criterion it cannot meet as written. For a spike (a question answered by a written finding, no product code) load it too, and follow only its section "A spike": time-boxed, run by the product owner with one-shot subagents, no refinement, no gates and no panes
 ---
 
 # Delivering a story
@@ -162,6 +162,12 @@ product owner names no number before the Architect and the Developer have counte
 an item the product owner picked is a GO question too, and carries the estimate. Gates 2 to 4 follow in the same
 session.
 
+**Every story has a time box.** The GO question names a limit in hours beside the estimate (the stakeholder's pick,
+the product owner's recommendation beside it), and the common brief gives each gate a target time inside it. The
+Scrum Master's gate reports give the time used against the box. At half the box the product owner tells the
+stakeholder in one line where the story stands; at the box every pane stops and the product owner reports what is done
+and what is not. Going on needs the stakeholder's word. Story points are no time box.
+
 Every story's description holds its user story, `As <role>, I want <what>, so that <why>.` The
 product owner writes it into the backlog item's description when it files or refines the story, and the refinement's
 "User value" opens with the same sentence. The checker requires a user story there but cannot see the backlog item:
@@ -193,6 +199,12 @@ notes one that has fewer rows than values, and prints the product's size:
 Another story's own table read 2304 cells (4 moments x 2 scopes x 3 writes x 6 file places x 4 record states x 4
 pattern kinds) against 34 rows, which is why it did not land.
 
+**Only what interacts is crossed.** Dimensions whose values meet in one scenario form a set; sets that never meet are
+independent. Name each dimension with its set's letter (`A1. The write`, `A2. The scope`, `B1. The reader`), and the
+checker prints the product per set, never the cross of independent sets: crossing three small independent sets once
+read 247 million cells, a number that says nothing about the rows a story needs. Keep each set to about 50 cells;
+the limits above hold per set.
+
 ## Size decides the runs
 
 Stories run one at a time, each finished before the next starts; its size sets the runs:
@@ -202,6 +214,16 @@ Stories run one at a time, each finished before the next starts; its size sets t
 | Small fix or debt item, no AC of its own | no refinement; the stop rule still holds | the Developer and the TestWriter | one review; a re-review only for a defect with an effect |
 | Bug of 1 to 3 points | one short read-only run: the Architect writes the cause as the user sees it and a row per scenario, the Developer sizes it; the product owner answers an open what-point, the stakeholder one that changes an AC, each as one line with its strongest case against | the pair and the TestWriter | one review, one fix round, a re-review of the fix only |
 | Story, any size | the refinement by the Architect with the Developer sizing it (briefs 1a and 1b), then the product owner's own step (`briefs.md` section 3) | the pair and the TestWriter | as above |
+| Spike: a question answered by a written finding, no product code | none: the backlog item's ACs are its brief | no gates and no panes (see "A spike" below) | one independent reviewer, one fix round, a re-review of the fixes only |
+
+**A spike** never goes through refinement or the gates. Its GO names a time box in hours (the stakeholder's pick).
+The product owner runs it with one-shot subagents for the parallel, context-heavy parts (reading docs, paging records,
+counting logs), each briefed with a capped return and reads confined to the repository. Every count is made by script,
+each script checked on a small input whose right answer is known, or, for a count over real data, against a positive
+control; scratch scripts get no mutation proofs. One independent reviewer checks every number and quote against its
+source, and whether the finding answers the decision it exists for; it is never given the product owner's conclusion
+as a premise. At half the box the product owner says where it stands; at the box the work stops and the finding is
+written from what exists, naming what it could not settle.
 
 Gate 1 is at most two runs of the Architect and the Developer, never more (four runs in a row, each about 12 minutes
 and each re-reading the same code, once put refinement at about 6 hours for a 26-point feature): the refinement, and
@@ -212,6 +234,8 @@ estimate of the GO can still move there.
 ## The product owner's part
 
 0. **Read the project file and its adapter** (above). Without `.claude/delivery.md`, stop and offer to write one.
+   Then write the story's **common brief** and one short **role brief** per pane (`briefs.md`, "The brief files"),
+   naming in the Architect's brief every what-point you already know of, so gate 1 prices it in its one run.
 1. **Refine.** Brief the Architect with brief 1a and the Developer with brief 1b, and have the Scrum Master run the
    checker on what comes back (brief 6). A structural FAIL goes back to the Architect with the checker's output, never
    to the stakeholder. NO VALUE ALONE is no structural FAIL: propose the smallest combination of stories that delivers

@@ -47,6 +47,9 @@ fix rounds were such cells). Name each dimension and EVERY value it takes, then 
 it. The checker fails a dimension whose rows cell names no scenario row, notes one that has fewer rows than values,
 and prints the size of the cross-product, so a story with
 6 x 5 x 3 x 2 cells is a story someone has to decide about before it is built.
+Cross only what interacts: when sets of dimensions never meet in one scenario, start each dimension with its set's
+letter ("A1. The write", "A2. The scope", "B1. The reader"), and the checker prints one product per set instead of
+multiplying independent sets together. Keep each set to about 50 cells.
 With no second value anywhere, write "None: {why}" with a reason of at least 20 characters, as "Conflicts and unclear
 points" does: saying there is no cross-product is a decision, not an omission. -->
 

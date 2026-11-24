@@ -55,6 +55,27 @@ const SCENARIO_ID = /^S\d+$/;
 const CHECKBOX = /^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[[ xX]\]/;
 const OPEN = /^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[ \]/;
 const RESOLVED = /^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[[xX]\]\s*/;
+/** Any list item, checkbox or not: it ends the item above it. */
+const LIST_ITEM = /^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s/;
+/** A dimension's set letter: "A1. The write" is in set A. */
+const SET_LETTER = /^([A-Z])\d*[.)]\s/;
+
+/**
+ * The lines of a body with each list item joined to its indented continuation lines, so a point wrapped over several
+ * lines is read whole: its "Answer:" and "Serves:" may start on any of its lines, and its decider ends the last one. A
+ * continuation is a non-blank line that starts with whitespace, after any blockquote marks, and is no list item of
+ * its own; a blank line, a list item or a line at column 0 ends the item.
+ */
+function itemsOf(body) {
+  const out = [];
+  for (const line of body.split('\n')) {
+    const inItem = out.length > 0 && LIST_ITEM.test(out[out.length - 1]);
+    const continues = /^(?:\s*>)*\s+\S/.test(line) && !LIST_ITEM.test(line);
+    if (inItem && continues) out[out.length - 1] += ` ${line.replace(/^(?:\s*>)*\s+/, '')}`;
+    else out.push(line);
+  }
+  return out;
+}
 const AC_COLUMNS = ['AC', 'Criterion', 'Scenarios', 'Proving test'];
 const DIMENSION_COLUMNS = ['Dimension', 'Values', 'Rows'];
 const STATE_COLUMNS = ['Id', 'State, moment or place', 'Operation', 'Expected'];
@@ -254,8 +275,10 @@ function checkDimensions(body, fail, note) {
     return;
   }
   checkShape(DIMENSIONS, table, DIMENSION_COLUMNS, fail);
-  let product = 1;
-  const counted = [];
+  // Independent sets are named by a letter before the dimension ("A1.", "B2."): their values never meet, so the
+  // product is per set. Crossing them reported 247 million cells for three small sets on one story, a number that
+  // says nothing about the rows the story needs. A dimension with no letter belongs to no named set.
+  const sets = new Map();
   for (const row of table.rows) {
     const [dimension = '', values = '', ids = ''] = row;
     if (row.some((cell) => !cell)) fail(`"${DIMENSIONS}": the row "${row.join(' | ')}" has an empty cell`);
@@ -264,8 +287,11 @@ function checkDimensions(body, fail, note) {
       fail(`"${DIMENSIONS}": ${dimension || 'a row'} names ${list.length === 0 ? 'no value' : `one value (${list[0]})`}: a dimension that varies once is no dimension, so leave it out`);
       continue;
     }
-    product *= list.length;
-    counted.push(`${dimension || '?'} ${list.length}`);
+    const set = SET_LETTER.exec(dimension)?.[1] ?? '';
+    const entry = sets.get(set) ?? { product: 1, counted: [] };
+    entry.product *= list.length;
+    entry.counted.push(`${dimension || '?'} ${list.length}`);
+    sets.set(set, entry);
     const covered = ids.split(/[\s,;]+/).filter((token) => SCENARIO_ID.test(token));
     if (covered.length === 0) {
       fail(`"${DIMENSIONS}": ${dimension || 'a row'} names no scenario row: "${ids}" holds no S<n>`);
@@ -276,7 +302,18 @@ function checkDimensions(body, fail, note) {
       note(`"${DIMENSIONS}": ${dimension || 'a row'} has ${list.length} values and ${covered.length} row(s): a value no row names is the cell a reviewer finds later`);
     }
   }
-  if (counted.length > 0) note(`"${DIMENSIONS}": the cross-product is ${product} cells (${counted.join(' x ')})`);
+  const lettered = [...sets.keys()].filter(Boolean).sort();
+  if (lettered.length === 0) {
+    const { product, counted } = sets.get('') ?? { product: 1, counted: [] };
+    if (counted.length > 0) note(`"${DIMENSIONS}": the cross-product is ${product} cells (${counted.join(' x ')})`);
+    return;
+  }
+  for (const set of lettered) {
+    const { product, counted } = sets.get(set);
+    note(`"${DIMENSIONS}": set ${set} is ${product} cells (${counted.join(' x ')})`);
+  }
+  const loose = sets.get('');
+  if (loose) note(`"${DIMENSIONS}": the dimensions with no set letter are ${loose.product} cells (${loose.counted.join(' x ')})`);
 }
 
 /** Contract S, the states half: one row per scenario id, every cell filled; returns the ids of the rows. */
@@ -315,11 +352,12 @@ function checkLinks(criteria, rowIds, fail) {
 function checkConflicts(body, fail, _note, { stakeholder } = {}) {
   const decidedBy = deciderPattern(stakeholder);
   const who = stakeholder ? `the stakeholder (${stakeholder})` : 'the stakeholder';
-  const open = body.split('\n').filter((line) => OPEN.test(line));
+  const items = itemsOf(body);
+  const open = items.filter((line) => OPEN.test(line));
   for (const line of open) {
     fail(`"${CONFLICTS}": open point: the product owner answers a what-question, and ${who} when the answer changes, narrows or drops an AC; the refining architect never resolves its own: ${line.trim()}`);
   }
-  const resolved = body.split('\n').filter((line) => RESOLVED.test(line));
+  const resolved = items.filter((line) => RESOLVED.test(line));
   for (const line of resolved) {
     const shown = line.trim();
     const text = line.replace(RESOLVED, '');
