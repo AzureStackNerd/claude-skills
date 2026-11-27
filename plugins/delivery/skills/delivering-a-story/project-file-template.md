@@ -30,7 +30,7 @@ It is Markdown, so a human reads it in review, with exactly one fenced `json` bl
 | `commands.suite` | yes | The whole suite, a `run` check with its `passLine`. Run by the Scrum Master with `--suite`. |
 | `paths.source` | yes | The folders the Developer writes, besides the docs. |
 | `paths.tests` | yes | The folders the TestWriter writes; the proving tests of a refinement live here. |
-| `paths.docs` | no | The docs that describe the product, for the site list's doc column. |
+| `paths.docs` | no | The docs that describe the product, for the site list's doc column and the Reviewer's sentence greps; without it the Reviewer greps every tracked `*.md`. |
 | `paths.refinements` | yes | Where refinements go; each one's gate files go beside it. |
 | `paths.scratch` | yes | A folder outside the clone for a story's scratch copies; `{story}` stands for the story's id. |
 | `provingTest` | no | A regular expression the file path of every refinement's "Proving test" must match. Without it, a file named `*.test.js`, `*.test.ts` and the like counts. |

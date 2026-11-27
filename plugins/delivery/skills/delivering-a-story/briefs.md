@@ -332,8 +332,15 @@ own point.
 - Findings that share a cause are one finding: name the rule they break ("one function decides X here") and every
   branch that must follow it, never its symptoms one by one. Reported as two symptoms, one story's fix patched one
   branch and a third review round found the other.
+- **Every sentence that states a changed behaviour is read.** For each behaviour the diff changes (a message, a
+  refusal, a tool, option or field, a rule in plain words), grep the project file's docs paths (read them from
+  `.claude/delivery.md`; when it names none, every tracked `*.md`), its source paths and every skill or prompt text
+  the repository ships for the words that state it, and quote each hit: the hit lines only, so this is no whole read of
+  a design doc. A sentence the change made untrue, or one it fixed in one place and left in its twin, is a finding with
+  an effect, and so is a new part the user sees that no doc describes. Traced on one product's open bugs, half of the
+  defects written after its gates existed were such sentences: a README or a skill line left behind by a change.
 - Return: APPROVE or CHANGES, the AC table with your own Met column, then each finding as `file:line`, defect, failing
-  input.
+  input, then the sentence greps: the greps you ran and their hit counts, so a review that read no sentence shows it.
 
 ## 6. Gate checks (Scrum Master)
 
