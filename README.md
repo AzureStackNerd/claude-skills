@@ -75,6 +75,9 @@ Master reads every pane at each gate and sets a process slip straight with that 
 **Upgrading to delivery 0.8.0:** the Reviewer greps the docs, the source and every shipped skill or prompt text for
 each sentence that states a behaviour the change alters; a sentence the change made untrue, or fixed in one place and
 left in its twin, is a finding, and so is a new part the user sees that no doc describes. Its report ends with the greps it ran and their hit counts.
+**Upgrading to delivery 0.9.0:** on a bug, the Architect first greps the docs for the design decision behind the
+behaviour and writes it as an open point in the refinement: is its reason still true, and does it cover the bug's
+case? The product owner answers that point before the GO, quoting the decision.
 `plugins/delivery/skills/delivering-a-story/project-file-template.md` describes every field and shows a filled example.
 In a repository without one, the skill stops at the start of a story and offers to write it.
 
@@ -83,7 +86,7 @@ In a repository without one, the skill stops at the start of a story and offers 
 Scripts use Node's standard library only. From the repository root:
 
 ```shell
-node --test --test-concurrency=4 plugins/delivery/skills/delivering-a-story/check-refinement.test.mjs plugins/delivery/skills/delivering-a-story/check-gate.test.mjs tests/no-project-specifics.test.mjs tests/delivery-speed-rules.test.mjs tests/delivery-slim-rules.test.mjs tests/delivery-direct-messages.test.mjs tests/delivery-review-sentences.test.mjs tests/session-plugin.test.mjs tests/reader.test.mjs
+node --test --test-concurrency=4 plugins/delivery/skills/delivering-a-story/check-refinement.test.mjs plugins/delivery/skills/delivering-a-story/check-gate.test.mjs tests/no-project-specifics.test.mjs tests/delivery-speed-rules.test.mjs tests/delivery-slim-rules.test.mjs tests/delivery-direct-messages.test.mjs tests/delivery-review-sentences.test.mjs tests/delivery-decision-lookup.test.mjs tests/session-plugin.test.mjs tests/reader.test.mjs
 claude plugin validate .
 pwsh -NoProfile -Command "Invoke-Pester -Path plugins/session/scripts/Test-Handoff.Tests.ps1"
 ```

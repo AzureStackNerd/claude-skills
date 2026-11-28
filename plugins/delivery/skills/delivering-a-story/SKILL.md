@@ -221,7 +221,7 @@ Stories run one at a time, each finished before the next starts; its size sets t
 | Size | Gate 1 | Gates 2 and 3 | After the build |
 | --- | --- | --- | --- |
 | Small fix or debt item, no AC of its own | no refinement; the stop rule still holds | the Developer and the TestWriter | one review; a re-review only for a defect with an effect |
-| Bug of 1 to 3 points | one short read-only run: the Architect writes the cause as the user sees it and a row per scenario, the Developer sizes it; the product owner answers an open what-point, the stakeholder one that changes an AC, each as one line with its strongest case against | the pair and the TestWriter | one review, one fix round, a re-review of the fix only |
+| Bug of 1 to 3 points | one short read-only run: the Architect looks up the design decision behind the behaviour and puts it to the product owner as an open point (brief 1a), then writes the cause as the user sees it and a row per scenario, the Developer sizes it; the product owner answers an open what-point, the stakeholder one that changes an AC, each as one line with its strongest case against | the pair and the TestWriter | one review, one fix round, a re-review of the fix only |
 | Story, any size | the refinement by the Architect with the Developer sizing it (briefs 1a and 1b), then the product owner's own step (`briefs.md` section 3) | the pair and the TestWriter | as above |
 | Spike: a question answered by a written finding, no product code | none: the backlog item's ACs are its brief | no gates and no panes (see "A spike" below) | one independent reviewer, one fix round, a re-review of the fixes only |
 

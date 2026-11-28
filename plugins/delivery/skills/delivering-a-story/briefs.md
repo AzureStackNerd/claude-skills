@@ -83,6 +83,14 @@ cost the hours. The product owner writes, in the story's scratch path:
   product owner decides what and when, the stakeholder any change to an AC.
 - Read: the backlog item and the design sections it names. Read code only to find the moments, places and stored
   states the change touches; how to build it is decided at gate 2, not here.
+- **A bug: look up the decision behind the behaviour before you write its cause.** Grep the project file's docs paths
+  (read them from `.claude/delivery.md`; every tracked `*.md` when it names none) for the design decision that made the code behave this way, by its
+  feature, refusal or function name. Then write one open point under "Conflicts and unclear points" that quotes the
+  decision (`file:line`), or says that no decision was found and which greps you ran, and asks whether its reason
+  still holds and covers the bug's case. The product owner answers it before the GO, the stakeholder when the answer
+  changes an AC, and the answer's "Serves:" quotes the decision. A fix built on a decision nobody re-read repeats
+  its gap: on one bug, the decision covered only one of two paths that store the same text, and whether its reason
+  extends to the other was the bug's real question.
 - Write the refinement from `<skill dir>/refinement-template.md` to the path given, then run
   `node <skill dir>/check-refinement.mjs <path>` from the repository root and fix until the only failures left are
   open points.
