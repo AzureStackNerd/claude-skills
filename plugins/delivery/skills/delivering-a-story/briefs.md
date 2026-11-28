@@ -107,7 +107,9 @@ cost the hours. The product owner writes, in the story's scratch path:
   <source paths> <test paths>`), and list every row that expects it. Those rows change in the same pass as the code,
   never after it, and their count goes in the estimate's basis beside the source lines. A count of source lines alone
   has undercounted every story on record, one by 6.7 times.
-- **Write "Dimensions" first, then the rows from it.** Name each thing that varies (the operation, the moment, the
+- **Write "Dimensions" first, then the rows from it.** Start with the project file's `requiredDimensions` (read them
+  from `.claude/delivery.md`): each gets its row with every value it lists, spelled as the project file spells it,
+  or a `Left out: <value or dimension>: <reason>` line below the table; in a "None" section only those lines count. Then name each thing that varies (the operation, the moment, the
   scope, the format of data already stored, the readings of one field), every value it takes, and the rows that
   cover it; read the cell count the checker prints. A value no row names is the bug a reviewer will find: one story's
   way-out rule covered updates and nothing named a save or a promote, and three of its four fix rounds were those

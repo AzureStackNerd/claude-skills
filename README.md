@@ -78,6 +78,10 @@ left in its twin, is a finding, and so is a new part the user sees that no doc d
 **Upgrading to delivery 0.9.0:** on a bug, the Architect first greps the docs for the design decision behind the
 behaviour and writes it as an open point in the refinement: is its reason still true, and does it cover the bug's
 case? The product owner answers that point before the GO, quoting the decision.
+**Upgrading to delivery 0.10.0:** a project file may set `requiredDimensions`, the dimensions and values every
+refinement must answer (the states of a stored record, say); `check-refinement.mjs` fails a refinement that neither
+lists each value in that dimension's row nor leaves it out on a `Left out: <value>: <reason>` line. Without the field
+nothing changes.
 `plugins/delivery/skills/delivering-a-story/project-file-template.md` describes every field and shows a filled example.
 In a repository without one, the skill stops at the start of a story and offers to write it.
 

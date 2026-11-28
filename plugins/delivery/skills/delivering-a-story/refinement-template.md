@@ -51,7 +51,12 @@ Cross only what interacts: when sets of dimensions never meet in one scenario, s
 letter ("A1. The write", "A2. The scope", "B1. The reader"), and the checker prints one product per set instead of
 multiplying independent sets together. Keep each set to about 50 cells.
 With no second value anywhere, write "None: {why}" with a reason of at least 20 characters, as "Conflicts and unclear
-points" does: saying there is no cross-product is a decision, not an omission. -->
+points" does: saying there is no cross-product is a decision, not an omission.
+When the project file sets "requiredDimensions", each of those dimensions gets its row with every value it lists,
+each spelled as the project file spells it (its detail goes in the scenario rows); a value that does not apply goes
+below the table as "Left out: {value}: {why}", a dimension the story never touches as "Left out: {dimension}: {why}",
+each reason at least 20 characters. Such a row may hold a single value when the others are left out. A "None"
+section holds no table, so there only "Left out:" lines answer them. -->
 
 ## States, moments and places
 

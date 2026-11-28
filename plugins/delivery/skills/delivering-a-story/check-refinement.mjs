@@ -9,7 +9,9 @@
 // - both tables carry the template's header, and every row has a filled cell under each column;
 // - "Dimensions" names each thing that varies and every value it takes, each value covered by a scenario row, and the
 //   size of the cross-product is printed as a note: a story whose product is large is one to decide about before it is
-//   built (on one story three of its four fix rounds were cells of the product that no row named);
+//   built (on one story three of its four fix rounds were cells of the product that no row named); when the project
+//   file sets "requiredDimensions", each listed dimension has its row with every listed value, or a
+//   "Left out: <value or dimension>: <reason>" line, a "None" section included;
 // - each AC row lists at least one scenario id (S1, S2, ...) under "Scenarios" and names its proving test file and
 //   quoted row; a test file is one named *.test.js, *.test.ts or the like, unless the project file in the working
 //   folder (.claude/delivery.md) sets "provingTest", a regular expression the file's path must match;
@@ -254,22 +256,65 @@ function checkCriteria(body, fail, _note, { provingTest } = {}) {
   return criteria;
 }
 
+/** A "Left out: <dimension or value>: <reason>" line in "Dimensions", a list marker allowed before it. */
+const LEFT_OUT = /^[ \t]*(?:[-*+][ \t]+)?Left out:[ \t]*([^:\n]+?)[ \t]*:[ \t]*(.*)$/gim;
+/** A value or a dimension's name as compared: no backticks or asterisks, lower case, whitespace runs as one space. */
+const plain = (text) => text.replace(/[`*]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * Contract R, the project's required dimensions: every value the project file's "requiredDimensions" names for a
+ * dimension is listed in that dimension's row (its name read without a set letter), or left out with a reason on a
+ * "Left out: <value>: <reason>" line; "Left out: <dimension>: <reason>" leaves out all of its values. A value counts
+ * only spelled as the project file lists it, a whole item of its row's "Values" cell. A "None" section is held to it
+ * too, and there only "Left out:" lines answer it, because it holds no table. The values a team forgets are the same
+ * ones story after story (a record that cannot be read, another session writing at once), so the project names them
+ * once and every refinement answers each. A "Left out: <x>" line is unambiguous because requiredDimensionsOf refuses
+ * a name or value that occurs twice.
+ */
+function checkRequired(body, rows, required, fail, inNone = false) {
+  if (!required) return;
+  const leftOut = new Set();
+  for (const [, what, reason] of body.matchAll(LEFT_OUT)) {
+    if (reason.trim().length < MIN_REASON) fail(`"${DIMENSIONS}": "Left out: ${what.trim()}" needs a reason of at least ${MIN_REASON} characters`);
+    leftOut.add(plain(what));
+  }
+  for (const { name, values } of required) {
+    if (leftOut.has(plain(name))) continue;
+    const own = rows.filter(([dimension = '']) => plain(dimension.replace(SET_LETTER, '')) === plain(name));
+    const listed = new Set(own.flatMap(([, cell = '']) => cell.split(/[,;]+/).map(plain).filter(Boolean)));
+    const missing = values.filter((value) => !listed.has(plain(value)) && !leftOut.has(plain(value)));
+    if (missing.length === 0) continue;
+    if (inNone) {
+      fail(`"${DIMENSIONS}": "${name}" lacks ${missing.join(', ')}, which the project file requires: a "None" section answers it only on "Left out:" lines, so write "Left out: ${name}: <why>" or "Left out: <value>: <why>" for each`);
+    } else if (own.length === 0 && missing.length === values.length) {
+      fail(`"${DIMENSIONS}": the project file requires the dimension "${name}" (${values.join(', ')}): add its row, or write "Left out: ${name}: <why the story touches none of it>"`);
+    } else {
+      fail(`"${DIMENSIONS}": "${name}" lacks ${missing.join(', ')}, which the project file requires: list each in its row, spelled as the project file lists it, or write "Left out: <value>: <why>" for each`);
+    }
+  }
+}
+
 /**
  * Contract X, the cross-product: every value a dimension names is covered by at least one scenario row, and the size
  * of the product is reported. A value no row names is a bug waiting for the reviewer to find it -- one story's way-out
  * rule covered updates and nothing covered a save or a promote, and three of its four fix rounds were
  * those cells. The row ids are not cross-checked against the states table here: checkLinks does that.
  */
-function checkDimensions(body, fail, note) {
+function checkDimensions(body, fail, note, { requiredDimensions } = {}) {
   const text = body.trim();
   if (/^None\b/i.test(text)) {
     const reason = /^None\b:?\s*([\s\S]*)$/i.exec(text)?.[1]?.trim() ?? '';
     if (reason.length < MIN_REASON) {
       fail(`"${DIMENSIONS}": "None" needs a reason of at least ${MIN_REASON} characters: a story with one value per dimension says why`);
     }
+    checkRequired(body, [], requiredDimensions, fail, true);
     return;
   }
   const table = tableOf(body);
+  checkRequired(body, table.rows, requiredDimensions, fail);
+  // A required dimension's row may list one value when the story leaves the others out: the project file, not the
+  // row, says that it varies.
+  const requiredNames = new Set((requiredDimensions ?? []).map(({ name }) => plain(name)));
   if (table.rows.length === 0) {
     fail(`"${DIMENSIONS}" has no rows: name each thing that varies and every value it takes`);
     return;
@@ -283,7 +328,7 @@ function checkDimensions(body, fail, note) {
     const [dimension = '', values = '', ids = ''] = row;
     if (row.some((cell) => !cell)) fail(`"${DIMENSIONS}": the row "${row.join(' | ')}" has an empty cell`);
     const list = values.split(/[,;]+/).map((value) => value.trim()).filter(Boolean);
-    if (list.length < 2) {
+    if (list.length < 2 && !(list.length === 1 && requiredNames.has(plain(dimension.replace(SET_LETTER, ''))))) {
       fail(`"${DIMENSIONS}": ${dimension || 'a row'} names ${list.length === 0 ? 'no value' : `one value (${list[0]})`}: a dimension that varies once is no dimension, so leave it out`);
       continue;
     }
@@ -419,6 +464,7 @@ const CHECKS = {
  * Every failure of a refinement's text, and the notes that only inform (the cross-product's size); no failure is a PASS.
  * `options.provingTest`, a RegExp, is the project file's rule for a proving test's file; without it the default holds.
  * `options.stakeholder` is the name the stakeholder may sign a resolved point with, beside "stakeholder".
+ * `options.requiredDimensions` lists the dimensions, each with its values, that every refinement must answer.
  */
 export function checkRefinement(text, options = {}) {
   const failures = [];
@@ -454,9 +500,10 @@ export function checkRefinement(text, options = {}) {
 }
 
 /**
- * The project file's options, from `.claude/delivery.md` in `root`: `provingTest` (a RegExp) and `stakeholder` (a
- * name) for each key it sets, `{}` when the file or both keys are absent (the defaults hold), or `{ error }` in one line
- * when the file cannot be read, its "provingTest" is no regular expression or its "stakeholder" is no name.
+ * The project file's options, from `.claude/delivery.md` in `root`: `provingTest` (a RegExp), `stakeholder` (a name)
+ * and `requiredDimensions` (a list of `{ name, values }`) for each key it sets, `{}` when the file or every key is absent
+ * (the defaults hold), or `{ error }` in one line when the file cannot be read, its "provingTest" is no regular
+ * expression, its "stakeholder" is no name or its "requiredDimensions" has the wrong shape.
  */
 export function projectOptions(root) {
   const path = join(root, PROJECT_FILE);
@@ -480,7 +527,45 @@ export function projectOptions(root) {
     if (TEAM_ROLES.test(name)) return { error: `${path}: "stakeholder" names a team role ("${name}"): a role never decides a change to an AC` };
     options.stakeholder = name;
   }
+  if ('requiredDimensions' in config) {
+    const { required, error: wrong } = requiredDimensionsOf(config.requiredDimensions);
+    if (wrong) return { error: `${path}: "requiredDimensions" ${wrong}` };
+    options.requiredDimensions = required;
+  }
   return options;
+}
+
+/**
+ * The project file's "requiredDimensions", checked: `{ required }`, a list of `{ name, values }`, or `{ error }` saying
+ * what is wrong. A value holds no comma or semicolon, because a refinement's "Values" cell is split on them; no name or
+ * value holds a colon, which ends the subject of a "Left out:" line; and no name or value occurs twice in the list.
+ */
+function requiredDimensionsOf(list) {
+  const shape = 'must be a list of { "name": "<dimension>", "values": ["<value>", ...] } with at least two values each';
+  if (!Array.isArray(list) || list.length === 0) return { error: shape };
+  const required = [];
+  for (const [index, entry] of list.entries()) {
+    const at = `entry ${index + 1}`;
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return { error: `${shape}; ${at} is no object` };
+    const name = typeof entry.name === 'string' ? entry.name.trim() : '';
+    if (!name) return { error: `${shape}; ${at} has no "name"` };
+    const values = Array.isArray(entry.values) ? entry.values : [];
+    if (values.length < 2 || !values.every((value) => typeof value === 'string' && value.trim() !== '')) {
+      return { error: `${shape}; ${at} ("${name}") needs at least two values, each a text` };
+    }
+    const split = values.find((value) => /[,;]/.test(value));
+    if (split) return { error: `${shape}; ${at} ("${name}") has a value with a comma or semicolon ("${split}"), which a "Values" cell would split` };
+    const colon = [name, ...values].find((text) => text.includes(':'));
+    if (colon) return { error: `${shape}; ${at} ("${name}") has a colon in "${colon}", which a "Left out:" line would cut` };
+    required.push({ name, values: values.map((value) => value.trim()) });
+  }
+  // "Left out: <x>" names a dimension or a value with nothing else, so each must be unique across the whole list.
+  const seen = new Set();
+  for (const text of required.flatMap(({ name, values }) => [name, ...values])) {
+    if (seen.has(plain(text))) return { error: `${shape}; "${text}" occurs twice, so a "Left out: ${text}" line could not say which it means` };
+    seen.add(plain(text));
+  }
+  return { required };
 }
 
 function main(argv) {

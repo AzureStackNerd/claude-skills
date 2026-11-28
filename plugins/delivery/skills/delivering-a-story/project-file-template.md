@@ -35,6 +35,7 @@ It is Markdown, so a human reads it in review, with exactly one fenced `json` bl
 | `paths.scratch` | yes | A folder outside the clone for a story's scratch copies; `{story}` stands for the story's id. |
 | `provingTest` | no | A regular expression the file path of every refinement's "Proving test" must match. Without it, a file named `*.test.js`, `*.test.ts` and the like counts. |
 | `stakeholder` | no | The stakeholder's name, as they sign a point that changes an AC: `(<name>, <date>)`. A letter first, then letters, spaces, `.`, `'` or `-`. The word `stakeholder` is always accepted as well. |
+| `requiredDimensions` | no | The dimensions every refinement here must answer, each `{ "name": "<dimension>", "values": ["<value>", ...] }` with at least two values, no comma or semicolon in a value, no colon in a name or value, and no name or value twice in the list. A refinement lists every value, spelled as here, in that dimension's row, or leaves one out on a `Left out: <value>: <reason>` line, or the whole dimension on `Left out: <dimension>: <reason>`. |
 | `briefRules` | no | Lines every brief in this repository carries (line endings, file rules, tool quirks). |
 | `done` | no | What makes a story delivered here; the skill closes the panes only once it holds. |
 
@@ -61,6 +62,17 @@ the pattern is searched in it, so anchor it with `$` or `(^|/)`. Two examples:
 
 A `provingTest` that is no regular expression, or a project file whose JSON block cannot be read, fails gate 1 with
 one line naming the project file.
+
+`requiredDimensions` names the values a team forgets story after story, so they are decided once per project instead
+of remembered per refinement: the states of a stored record, say. `check-refinement.mjs` reads it from the same
+project file and fails a refinement that neither lists nor leaves out each value, a "None" Dimensions section
+included; a reason is at least 20 characters. A wrongly shaped field fails gate 1 with one line. An example:
+
+```text
+"requiredDimensions": [
+  { "name": "Stored state", "values": ["absent", "unreadable", "older format", "mid-write", "another session writing"] }
+]
+```
 
 A JSON string doubles every backslash, so the regular expression `\d` is written `"\\d"` and a line end `"\\n"`.
 

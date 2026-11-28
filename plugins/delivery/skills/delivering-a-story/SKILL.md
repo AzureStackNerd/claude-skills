@@ -197,7 +197,10 @@ that no row covers, and nothing else in this process finds them: on one story a 
 row named a save or a promote, and three of its four fix rounds were such cells, each found by a reviewer or by an
 enumerator written afterwards that found 63 broken refusals in 762. So "Dimensions" names every thing that varies --
 the operation, the moment, the scope, the format of data already stored, the readings of one field -- with every
-value it takes and the rows covering it. The checker fails a dimension whose rows cell names no scenario row,
+value it takes and the rows covering it. The values a team forgets come back story after story (a record that
+cannot be read, another session writing at once), so a project names them once in its project file's
+`requiredDimensions`, and the checker fails a refinement that neither lists nor leaves out (with a reason) each of
+them. The checker fails a dimension whose rows cell names no scenario row,
 notes one that has fewer rows than values, and prints the product's size:
 
 - **up to about 50 cells**: write the rows, and let the product be the reviewer's map;

@@ -512,3 +512,106 @@ test('a "stakeholder" that is no name fails with one clear line', () => {
     assert.match(run.stdout, /^FAIL: .*delivery\.md: "stakeholder" must be a name/);
   }
 });
+// A project's required dimensions: the values a team forgets story after story (a record that cannot be read, another
+// session writing at once) are named once in the project file's "requiredDimensions", and every refinement lists
+// each in its dimension's row or leaves it out with a reason (delivery 0.10.0).
+
+const STORED = { name: 'Stored state', values: ['absent', 'unreadable', 'mid-rename'] };
+const REQUIRED = { requiredDimensions: [STORED] };
+/** The valid Dimensions table with one more row. */
+const dimensionsWith = (row, after = '') => ({ Dimensions: `${SECTIONS.Dimensions}\n${row}${after ? `\n\n${after}` : ''}` });
+const requiredFailures = (overrides) => checkRefinement(refinement(overrides), REQUIRED).failures;
+const requiredFailsWith = (overrides, pattern) => {
+  const failures = requiredFailures(overrides);
+  assert.ok(failures.some((f) => pattern.test(f)), `expected a failure matching ${pattern}, got ${JSON.stringify(failures)}`);
+};
+
+test('a required dimension whose row lists every required value passes, its name and values read without case, a set letter or extra spaces', () => {
+  assert.deepEqual(requiredFailures(dimensionsWith('| Stored state | absent, unreadable, mid-rename | S5 |')), []);
+  assert.deepEqual(requiredFailures(dimensionsWith('| stored  STATE | Absent; UNREADABLE, mid-rename, older format | S5 |')), []);
+  const lettered = {
+    Dimensions: [DIMENSIONS_HEADER, '| A1. The moment the rule loads at | startup, prompt, edit, subagent | S1, S2, S3, S4 |', '| B1. Stored state | absent, unreadable, mid-rename | S5 |'].join('\n'),
+  };
+  assert.deepEqual(requiredFailures(lettered), []);
+});
+
+test('a required dimension whose row lacks a value fails, naming each missing value', () => {
+  requiredFailsWith(dimensionsWith('| Stored state | absent, mid-rename | S5 |'), /"Stored state" lacks unreadable, which the project file requires/);
+  const two = requiredFailures(dimensionsWith('| Stored state | absent, older format | S5 |'));
+  assert.ok(two.some((f) => /lacks unreadable, mid-rename,/.test(f)), JSON.stringify(two));
+});
+
+test('a refinement without the required dimension\'s row fails, naming the dimension and its values', () => {
+  requiredFailsWith({}, /the project file requires the dimension "Stored state" \(absent, unreadable, mid-rename\): add its row, or write "Left out: Stored state: /);
+});
+
+test('a value left out with a reason passes; a reason under 20 characters fails', () => {
+  const reason = 'Left out: mid-rename: the story never renames or moves a record';
+  assert.deepEqual(requiredFailures(dimensionsWith('| Stored state | absent, unreadable | S5 |', reason)), []);
+  assert.deepEqual(requiredFailures(dimensionsWith('| Stored state | absent, unreadable | S5 |', `- ${reason}`)), []);
+  requiredFailsWith(dimensionsWith('| Stored state | absent, unreadable | S5 |', 'Left out: mid-rename: no rename'), /"Left out: mid-rename" needs a reason of at least 20 characters/);
+});
+
+test('the whole dimension left out with a reason passes without its row; a "None" section is held to the rule too', () => {
+  const whole = 'Left out: Stored state: the story changes only skill text and reads no stored record';
+  assert.deepEqual(requiredFailures({ Dimensions: `${SECTIONS.Dimensions}\n\n${whole}` }), []);
+  const none = 'None: the story changes one sentence and every reader sees it alike.';
+  requiredFailsWith({ Dimensions: none }, /"Stored state" lacks absent, unreadable, mid-rename, which the project file requires: a "None" section answers it only on "Left out:" lines/);
+  assert.deepEqual(requiredFailures({ Dimensions: `${none}\n\n${whole}` }), []);
+  // A "None" section holds no table, so a row in it answers nothing (review finding 3): the message says so.
+  requiredFailsWith({ Dimensions: `${none}\n\n${DIMENSIONS_HEADER}\n| Stored state | absent, unreadable, mid-rename | S5 |` }, /a "None" section answers it only on "Left out:" lines/);
+});
+
+test('a required dimension\'s row may hold one value when the others are left out; any other one-value row still fails', () => {
+  const others = 'Left out: absent: the story only reads records that exist\nLeft out: mid-rename: the story never renames or moves a record';
+  const single = dimensionsWith('| Stored state | unreadable | S5 |', others);
+  assert.deepEqual(requiredFailures(single), []);
+  assert.deepEqual(requiredFailures(dimensionsWith('| B1. Stored state | unreadable | S5 |', others)), []);
+  const plainSingle = { Dimensions: single.Dimensions.replace('| A broken place area | readable, unreadable | S5 |', '| A broken place area | unreadable | S5 |') };
+  requiredFailsWith(plainSingle, /A broken place area names one value \(unreadable\)/);
+});
+
+test('a value is matched whole, spelled as the project file lists it: backticks read, detail or a substring does not count', () => {
+  assert.deepEqual(requiredFailures(dimensionsWith('| Stored state | `absent`, **unreadable**, mid-rename | S5 |')), []);
+  requiredFailsWith(dimensionsWith('| Stored state | absent, unreadable (corrupt JSON), mid-rename | S5 |'), /"Stored state" lacks unreadable, which the project file requires: list each in its row, spelled as the project file lists it/);
+  const record = { requiredDimensions: [{ name: 'Record', values: ['readable', 'unreadable'] }] };
+  const substring = checkRefinement(refinement(dimensionsWith('| Record | unreadable, partly readable | S5 |')), record).failures;
+  assert.ok(substring.some((f) => /"Record" lacks readable,/.test(f)), JSON.stringify(substring));
+});
+
+test('without "requiredDimensions" a refinement without such a row passes as before', () => {
+  assert.deepEqual(checkRefinement(refinement()).failures, []);
+});
+
+test('the command line holds a refinement to the project file\'s "requiredDimensions"', () => {
+  const project = { requiredDimensions: [STORED] };
+  const without = inRepository(project, refinement());
+  assert.equal(without.status, 1, without.stdout);
+  assert.match(without.stdout, /the project file requires the dimension "Stored state"/);
+  const withRow = inRepository(project, refinement(dimensionsWith('| Stored state | absent, unreadable, mid-rename | S5 |')));
+  assert.equal(withRow.status, 0, withRow.stdout);
+});
+
+test('a "requiredDimensions" of the wrong shape fails with one clear line', () => {
+  const cases = [
+    [{}, /must be a list of/],
+    [[], /must be a list of/],
+    [['Stored state'], /entry 1 is no object/],
+    [[{ values: ['a', 'b'] }], /entry 1 has no "name"/],
+    [[{ name: 'Stored state', values: ['absent'] }], /entry 1 \("Stored state"\) needs at least two values/],
+    [[{ name: 'Stored state', values: ['absent', 3] }], /needs at least two values, each a text/],
+    [[{ name: 'Stored state', values: ['absent', '  '] }], /needs at least two values, each a text/],
+    [[STORED, { name: 'Scope', values: ['project', 'user, shared'] }], /entry 2 \("Scope"\) has a value with a comma or semicolon \("user, shared"\)/],
+    [[{ name: 'Stored state', values: ['absent', 'v2:legacy'] }], /entry 1 \("Stored state"\) has a colon in "v2:legacy"/],
+    [[{ name: 'Stored: state', values: ['absent', 'unreadable'] }], /has a colon in "Stored: state"/],
+    [[STORED, { name: 'Scope', values: ['Absent', 'user'] }], /"Absent" occurs twice, so a "Left out: Absent" line could not say which it means/],
+    [[STORED, { name: 'stored state', values: ['project', 'user'] }], /"stored state" occurs twice/],
+  ];
+  for (const [value, pattern] of cases) {
+    const run = inRepository({ requiredDimensions: value }, refinement());
+    assert.equal(run.status, 1, `${JSON.stringify(value)}: ${run.stdout}`);
+    assert.equal(run.stdout.trimEnd().split('\n').length, 1, run.stdout);
+    assert.match(run.stdout, /^FAIL: .*delivery\.md: "requiredDimensions" /);
+    assert.match(run.stdout, pattern, `${JSON.stringify(value)}: ${run.stdout}`);
+  }
+});
