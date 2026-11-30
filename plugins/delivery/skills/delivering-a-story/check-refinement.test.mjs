@@ -12,7 +12,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 
 const AC_HEADER = '| AC | Criterion | Scenarios | Proving test |\n| --- | --- | --- | --- |';
 const DIMENSIONS_HEADER = '| Dimension | Values | Rows |\n| --- | --- | --- |';
-const STATES_HEADER = '| Id | State, moment or place | Operation | Expected |\n| --- | --- | --- | --- |';
+const STATES_HEADER = '| Id | State, moment or place | Operation | Expected | Today | Carrier |\n| --- | --- | --- | --- | --- | --- |';
 const VALUE = 'yes: the loader already reads conditions, so a hand-written condition starts to hold at once.';
 const NO_CUT = 'no value cut exists; the combination with #432 is 13 points and its parts are cut by layer only, so this slice goes first.';
 const POINT = 'Finding 9 limits place reads to three moments.';
@@ -30,20 +30,42 @@ const SECTIONS = {
   Dimensions: [DIMENSIONS_HEADER, '| The moment the rule loads at | startup, prompt, edit, subagent | S1, S2, S3, S4 |', '| A broken place area | readable, unreadable | S5 |'].join('\n'),
   'States, moments and places': [
     STATES_HEADER,
-    '| S1 | full moment at fabrikam | hook_context | contoso rule absent |',
-    '| S2 | prompt moment at fabrikam | hook_context | contoso rule absent |',
-    '| S3 | edit moment at fabrikam | hook_context | contoso rule absent |',
-    '| S4 | subagent moment at fabrikam | hook_context | contoso rule absent |',
-    '| S5 | an unreadable .app/places.json | hook_context, every moment | rules load, no moment fails |',
+    '| S1 | full moment at fabrikam | hook_context | contoso rule absent | changes: the contoso rule arrives in full; dragged: tests/server.test.ts "the full moment loads every rule" passes today | the place record |',
+    '| S2 | prompt moment at fabrikam | hook_context | contoso rule absent | as today | the place record |',
+    '| S3 | edit moment at fabrikam | hook_context | contoso rule absent | new; dragged: tests/server.test.ts "the edit moment loads every rule" passes today | the place record |',
+    '| S4 | subagent moment at fabrikam | hook_context | contoso rule absent | new; no row asserts it (grep "subagent moment": 0 hits) | nothing to carry |',
+    '| S5 | an unreadable .app/places.json | hook_context, every moment | rules load, no moment fails | as today | the place record |',
   ].join('\n'),
-  'Conflicts and unclear points': `- [x] ${POINT} Answer: read the place per call instead, 1.2 ms measured. Serves: "a condition holds at every moment" (deciding architect, 2026-11-06)`,
+  'Conflicts and unclear points': `- [x] ${POINT} Answer: read the place per call instead, 1.2 ms measured. Serves: "a condition holds at every moment" Re-read: none reworded (deciding architect, 2026-11-06)`,
   'Not in this story': 'Writing a condition through a tool: slice 7 (#432).',
   Estimate: '**3 points.** Basis: 3 files, 1 contract, 7 rows, about 25 + 150 lines.',
 };
 
-/** A refinement with these sections in this order; a section given as null is left out. */
-function refinement(overrides = {}) {
+/** The combinations of one set's values, in the table's order, each as "a x b". */
+const combos = (lists) => lists.reduce((all, list) => all.flatMap((head) => list.map((value) => [...head, value])), [[]]).map((cell) => cell.join(' x '));
+/** The value lists of a Dimensions table, per set: a set is the letter before a dimension, or '' without one. */
+function setsOf(table) {
+  const sets = new Map();
+  // The table's first two lines are its header and its separator.
+  for (const line of table.split('\n').filter((l) => l.startsWith('|')).slice(2)) {
+    const [, dimension = '', values = ''] = line.split('|').map((cell) => cell.trim());
+    const list = values.split(/[,;]+/).map((value) => value.trim()).filter(Boolean);
+    const set = /^([A-Z])\d*[.)]\s/.exec(dimension)?.[1] ?? '';
+    if (list.length > 0) sets.set(set, [...(sets.get(set) ?? []), list]);
+  }
+  return sets;
+}
+/** A Dimensions body with a "Cell:" line for every combination of each set of two or more dimensions, up to 50 cells. */
+function withCells(body, rows = 'S1') {
+  if (/^None\b/i.test(body.trim()) || /^Cell:/m.test(body)) return body;
+  const lines = [...setsOf(body).values()].filter((lists) => lists.length > 1).map(combos).filter((cells) => cells.length <= 50).flat();
+  return lines.length ? `${body}\n\n${lines.map((cell) => `Cell: ${cell}: ${rows}`).join('\n')}` : body;
+}
+
+/** A refinement with these sections in this order; a section given as null is left out; `cells: false` writes no "Cell:" line. */
+function refinement(overrides = {}, { cells = true } = {}) {
   const sections = { ...SECTIONS, ...overrides };
+  if (cells && typeof sections.Dimensions === 'string') sections.Dimensions = withCells(sections.Dimensions);
   const parts = ['# Refinement: #440 a condition holds at every moment', ''];
   for (const [title, body] of Object.entries(sections)) if (body !== null) parts.push(`## ${title}`, '', body, '');
   return parts.join('\n');
@@ -112,12 +134,12 @@ const SCENARIOS = [
   ['S7 ids may be split by commas, semicolons or spaces', { 'Acceptance criteria': criteria('S1; S2 S3,S4') }, 'PASS'],
   ['S8 a repeated row id fails', { 'States, moments and places': states('| S3 |', '| S2 |') }, /"States, moments and places": S2 appears 2 times/],
   ['S9 a row id that is not S<n> fails', { 'States, moments and places': states('| S3 |', '| X3 |') }, /"States, moments and places": "X3" is no scenario id/],
-  ['S10 a row with an empty cell fails (review p5)', { 'States, moments and places': states('| hook_context | contoso rule absent |\n| S3', '|  |  |\n| S3') }, /the row "S2 \| prompt moment at fabrikam \| {2}\| " has an empty cell/],
+  ['S10 a row with an empty cell fails (review p5)', { 'States, moments and places': states('| hook_context | contoso rule absent | as today |', '|  |  | as today |') }, /the row "S2 \| prompt moment at fabrikam \| {2}\| {2}\| as today \| the place record" has an empty cell/],
   ['S11 "Not applicable" stands in for no row (review p5)', { 'States, moments and places': 'Not applicable: a docs-only change that no moment or store state reads.' }, /"States, moments and places" has no rows/],
   ['S12 a header-only states table fails', { 'States, moments and places': STATES_HEADER }, /"States, moments and places" has no rows/],
   ['S13 a row text is free: a path, "every" or "all" counts nothing (re-review r2-02, r2-03)', { 'States, moments and places': states('an unreadable .app/places.json', 'a place file with no rules at all, every/any moment') }, 'PASS'],
-  ['S14 a states row with fewer cells than the header fails (redesign review)', { 'States, moments and places': states('| S5 | an unreadable .app/places.json | hook_context, every moment | rules load, no moment fails |', '| S5 | an unreadable .app/places.json |') }, /the row "S5 \| an unreadable .app\/places.json" has 2 cells, not 4/],
-  ['S15 a states table without the template header fails (redesign review)', { 'States, moments and places': '| Id | Scenario |\n| --- | --- |\n| S1 | full |\n| S2 | prompt |\n| S3 | edit |\n| S4 | subagent |\n| S5 | broken |' }, /"States, moments and places": the header must be "Id \| State, moment or place \| Operation \| Expected"/],
+  ['S14 a states row with fewer cells than the header fails (redesign review)', { 'States, moments and places': states('| S5 | an unreadable .app/places.json | hook_context, every moment | rules load, no moment fails | as today | the place record |', '| S5 | an unreadable .app/places.json |') }, /the row "S5 \| an unreadable .app\/places.json" has 2 cells, not 6/],
+  ['S15 a states table without the template header fails (redesign review)', { 'States, moments and places': '| Id | Scenario |\n| --- | --- |\n| S1 | full |\n| S2 | prompt |\n| S3 | edit |\n| S4 | subagent |\n| S5 | broken |' }, /"States, moments and places": the header must be "Id \| State, moment or place \| Operation \| Expected \| Today \| Carrier"/],
   ['S16 an AC whose Scenarios holds no id fails (redesign review)', { 'Acceptance criteria': criteria('S1, S2, S3, S4, S5', ';') }, /AC2 lists no scenario id/],
   ['S17 an escaped pipe stays inside its cell (redesign review)', { 'Acceptance criteria': SECTIONS['Acceptance criteria'].replace('A conditioned rule loads', "`moment` is `'full' \\| 'prompt'` and a conditioned rule loads") }, 'PASS'],
   ['S18 an AC table without the template header fails', { 'Acceptance criteria': SECTIONS['Acceptance criteria'].replace('| AC | Criterion | Scenarios | Proving test |', '| AC | Criterion | Proving test |') }, /"Acceptance criteria": the header must be "AC \| Criterion \| Scenarios \| Proving test"/],
@@ -133,7 +155,7 @@ const SCENARIOS = [
   ['P6 "Serves:" before "Answer:" fails', point(`- [x] ${POINT} Serves: own judgement. Answer: read the place per call instead ${WHO}`), /resolved point without "Serves: .*" after its answer/],
   ['P7 the builder resolves nothing', point(`- [x] ${POINT} Answer: three moments only. Serves: "every moment" (builder, 2026-11-06)`), DECIDER],
   ['P8 a resolved point without its date fails', point(`- [x] ${POINT} Answer: read the place per call instead. Serves: own judgement (deciding architect)`), DECIDER],
-  ['P9 the stakeholder may resolve a point', point(`- [x] AC1 narrows to three moments? Answer: yes, the stakeholder said so on 2026-11-06. Serves: their word (stakeholder, 2026-11-06)`), 'PASS'],
+  ['P9 the stakeholder may resolve a point', point(`- [x] AC1 narrows to three moments? Answer: yes, the stakeholder said so on 2026-11-06. Serves: their word Re-read: AC1, S3 reworded (stakeholder, 2026-11-06)`), 'PASS'],
   ['P20 a name the project file does not set resolves nothing', point(`- [x] AC1 narrows to three moments? Answer: yes, Dana said so on 2026-11-06. Serves: their word (Dana, 2026-11-06)`), DECIDER],
   ['P10 a numbered resolved point gets the same checks (re-review B)', point(`1. [x] ${POINT} Answer: read the place per call instead ${WHO}`), /resolved point without "Serves: .*" after its answer/],
   ['P11 an empty "Serves:" fails', point(`- [x] ${POINT} Answer: read the place per call instead. Serves: ${WHO}`), /resolved point without "Serves: .*" after its answer/],
@@ -160,8 +182,8 @@ test('the same refinement with CRLF line ends passes', () => {
 
 test('CRLF line ends inside a multi-line section are no part of an answer', () => {
   const twoPoints =
-    `- [x] AC1 conflicts with finding 9. Answer: read the place per call. Serves: own judgement ${WHO}\n` +
-    '- [x] Is the edit moment in scope? Answer: yes, every moment. Serves: "at every moment" (stakeholder, 2026-11-06)';
+    `- [x] AC1 conflicts with finding 9. Answer: read the place per call. Serves: own judgement Re-read: none reworded ${WHO}\n` +
+    '- [x] Is the edit moment in scope? Answer: yes, every moment. Serves: "at every moment" Re-read: none reworded (stakeholder, 2026-11-06)';
   assert.deepEqual(failuresOf(refinement(point(twoPoints)).replaceAll('\n', '\r\n')), []);
 });
 
@@ -248,7 +270,7 @@ test('an open point says the product owner answers it, or the stakeholder for an
 
 // The stakeholder signs as "stakeholder" or by the name a project file's "stakeholder" sets, so a team that writes its
 // stakeholder's name keeps its refinements passing; any other name decides nothing.
-const BY_NAME = '- [x] AC1 narrows to three moments? Answer: yes, Dana said so on 2026-11-06. Serves: their word (Dana, 2026-11-06)';
+const BY_NAME = '- [x] AC1 narrows to three moments? Answer: yes, Dana said so on 2026-11-06. Serves: their word Re-read: AC1 reworded (Dana, 2026-11-06)';
 
 test('a stakeholder named in the options may sign by name, and still as "stakeholder"; the open point names them', () => {
   const named = { stakeholder: 'Dana' };
@@ -347,7 +369,7 @@ test('a resolved point wrapped over indented lines is read whole: its Answer and
   const wrapped = [
     `- [x] ${POINT} The options were a cache or a read per call.`,
     '  Answer: read the place per call instead, 1.2 ms measured.',
-    '  Serves: "a condition holds at every moment" (deciding architect, 2026-11-06)',
+    '  Serves: "a condition holds at every moment" Re-read: none reworded (deciding architect, 2026-11-06)',
   ].join('\n');
   assert.deepEqual(failuresOf(refinement(point(wrapped))), []);
 });
@@ -614,4 +636,172 @@ test('a "requiredDimensions" of the wrong shape fails with one clear line', () =
     assert.match(run.stdout, /^FAIL: .*delivery\.md: "requiredDimensions" /);
     assert.match(run.stdout, pattern, `${JSON.stringify(value)}: ${run.stdout}`);
   }
+});
+
+// Gate 1 of delivery 0.11.0. Three things a refinement now declares, each traced to changes that came back after a GO:
+// what today's code does per scenario row (the "Today" cell, from the Developer's run list), which rows cover each
+// combination of a set's values (the "Cell:" lines), and what the re-read after a stakeholder's answer found ("Re-read:").
+
+/** The valid states table with S2's "Today" cell replaced. */
+const todayOf = (cell) => ({ 'States, moments and places': states('contoso rule absent | as today |', `contoso rule absent | ${cell} |`) });
+
+test('a "Today" cell reads in each of its four forms, in backticks too', () => {
+  const forms = [
+    'as today',
+    'As today.',
+    'changes: the contoso rule arrives in full; dragged: tests/server.test.ts "the prompt moment" passes today',
+    '`changes: refused with "not possible yet"; no row asserts it (grep "not possible yet": 0 hits)`',
+    'new; dragged: tests/server.test.ts "the prompt moment loads every rule" fails today',
+    'new; dragged: tests/server.test.ts "the prompt moment", tests/hooks.test.ts "a prompt hook" pass today',
+    'new; no row asserts it (grep "contoso-only": 0 hits)',
+    'live: main runs the prompt moment in a real session; today: the contoso rule arrives in full; dragged: tests/server.test.ts "the prompt moment" passes today',
+  ];
+  for (const cell of forms) assert.deepEqual(failuresOf(refinement(todayOf(cell))), [], cell);
+});
+
+test('an empty "Today" cell fails, naming its row and the forms it takes', () => {
+  failsWith(refinement(todayOf('')), /S2: "Today" is empty: .*as today/);
+});
+
+test('a "Today" cell in no known form fails: a row that was not run cannot hide behind other words', () => {
+  const wrong = ['not runnable', 'differs: the rule arrives', 'changes:', 'changes: the rule arrives in full', 'new', 'new; dragged: tests/server.test.ts "a row"', 'new; dragged: tests/server.test.ts', 'new; no row asserts it', 'new; no row asserts it (grep "contoso-only": 3 hits)', 'unchanged'];
+  for (const cell of wrong) failsWith(refinement(todayOf(cell)), /S2: "Today" must be "as today", "changes: /);
+});
+
+test('"not run: box" fails with its own line: the row waits for its run before the GO', () => {
+  const failures = failuresOf(refinement(todayOf('not run: box')));
+  assert.ok(failures.some((f) => /S2: "Today" is "not run: box": .*before the GO/.test(f)), JSON.stringify(failures));
+  assert.ok(!failures.some((f) => /"Today" must be/.test(f)), 'not run: box is no malformed cell');
+});
+
+test('a states table without the "Today" column fails by its header', () => {
+  const old = ['| Id | State, moment or place | Operation | Expected |', '| --- | --- | --- | --- |', '| S1 | full | hook_context | absent |', '| S2 | prompt | hook_context | absent |', '| S3 | edit | hook_context | absent |', '| S4 | subagent | hook_context | absent |', '| S5 | broken | hook_context | loads |'].join('\n');
+  failsWith(refinement({ 'States, moments and places': old }), /the header must be "Id \| State, moment or place \| Operation \| Expected \| Today \| Carrier"/);
+});
+
+/** The valid Dimensions section with its "Cell:" lines, one of them replaced or dropped (to = null). */
+const cellsWith = (from, to) => ({ Dimensions: withCells(SECTIONS.Dimensions).split('\n').flatMap((line) => (line === from ? (to === null ? [] : [to]) : [line])).join('\n') });
+const EDIT_CELL = 'Cell: edit x unreadable: S1';
+
+test('a set of two or more dimensions holds a "Cell:" line per combination; a missing one fails, printed ready to fill', () => {
+  assert.ok(withCells(SECTIONS.Dimensions).includes(EDIT_CELL), 'the fixture holds the cell this test drops');
+  failsWith(refinement(cellsWith(EDIT_CELL, null)), /"Dimensions": the set with no letter lacks 1 of its 8 cell lines: [\s\S]*\n +Cell: edit x unreadable: <S ids, or n\/a: why>/);
+  failsWith(refinement({}, { cells: false }), /the set with no letter lacks 8 of its 8 cell lines/);
+});
+
+test('a cell names scenario rows, or "n/a" with a reason of at least 20 characters', () => {
+  assert.deepEqual(failuresOf(refinement(cellsWith(EDIT_CELL, 'Cell: edit x unreadable: S3, S5'))), []);
+  assert.deepEqual(failuresOf(refinement(cellsWith(EDIT_CELL, '- Cell: `Edit` x UNREADABLE: n/a: an edit never reads the place area in this story'))), []);
+  failsWith(refinement(cellsWith(EDIT_CELL, 'Cell: edit x unreadable: n/a: never')), /"Cell: edit x unreadable": "n\/a" needs a reason of at least 20 characters/);
+  failsWith(refinement(cellsWith(EDIT_CELL, 'Cell: edit x unreadable: later')), /"Cell: edit x unreadable: later" names no scenario row \(S1, S2, ...\) and no "n\/a: <why>"/);
+});
+
+test('a "Cell:" line that names no combination of one set fails: values in the table\'s order, spelled as the table spells them', () => {
+  failsWith(refinement(cellsWith(EDIT_CELL, 'Cell: unreadable x edit: S1')), /"Cell: unreadable x edit" names no combination of one set's values/);
+  failsWith(refinement(cellsWith(EDIT_CELL, 'Cell: edit x broken: S1')), /"Cell: edit x broken" names no combination of one set's values/);
+});
+
+test('a set above 50 cells and a set of one dimension need no "Cell:" line; each lettered set is held on its own', () => {
+  const large = [DIMENSIONS_HEADER, '| The write | save, update, promote, move, delete, import | S1 |', '| The scope | user, project, folder, repo, none | S2 |', '| The format | 1.0, 2.0, 2.1 | S3 |'].join('\n');
+  assert.ok(!failuresOf(refinement(dimensions(large), { cells: false })).some((f) => /cell lines/.test(f)), 'above 50 cells no hand list is asked for');
+  assert.deepEqual(failuresOf(refinement(dimensions(`${DIMENSIONS_HEADER}\n| The write | save, update | S1, S2 |`), { cells: false })), []);
+  const lettered = [DIMENSIONS_HEADER, '| A1. The write | save, update, promote | S1 |', '| A2. The scope | user, project | S2 |', '| B1. The format | 1.0, 2.0 | S3 |'].join('\n');
+  const failures = failuresOf(refinement(dimensions(lettered), { cells: false }));
+  assert.ok(failures.some((f) => /"Dimensions": set A lacks 6 of its 6 cell lines/.test(f)), JSON.stringify(failures));
+  assert.ok(!failures.some((f) => /set B/.test(f)), 'a set of one dimension has no combination to list');
+  assert.deepEqual(failuresOf(refinement(dimensions(lettered))), []);
+});
+
+test('the command line prints each missing "Cell:" line under its failure', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'check-refinement-cells-'));
+  const file = join(dir, 'cells.md');
+  writeFileSync(file, refinement({}, { cells: false }));
+  const run = spawnSync(process.execPath, [join(HERE, 'check-refinement.mjs'), file], { encoding: 'utf8' });
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.match(run.stdout, /^ +Cell: startup x readable: <S ids, or n\/a: why>$/m);
+});
+
+test('a point the stakeholder decided says what the re-read found; the product owner\'s own answer needs none', () => {
+  const answer = '- [x] AC1 narrows to three moments? Answer: yes, three moments only. Serves: their word';
+  for (const who of ['(stakeholder, 2026-11-06)', '(deciding architect, 2026-11-06)']) {
+    failsWith(refinement(point(`${answer} ${who}`)), /decided without "Re-read: /);
+    failsWith(refinement(point(`${answer} Re-read: ${who}`)), /decided without "Re-read: /);
+    assert.deepEqual(failuresOf(refinement(point(`${answer} Re-read: AC1, S3 reworded ${who}`))), [], who);
+  }
+  const named = checkRefinement(refinement(point(`${answer} (Dana, 2026-11-06)`)), { stakeholder: 'Dana' }).failures;
+  assert.ok(named.some((f) => /decided without "Re-read: /.test(f)), JSON.stringify(named));
+  assert.deepEqual(failuresOf(refinement(point(`${answer} (product owner, 2026-11-13)`))), []);
+});
+
+// The fix round of 0.11.0 (review of 55d4ddb): each field of a point is read on its own, a cell's ids are rows, a set
+// above 50 cells names its enumerator, a changed row names the rows it drags, and every row names its carrier.
+
+test('"Re-read:" is a field of its own: it never fills an empty "Serves:" and never counts as the answer', () => {
+  const who = '(stakeholder, 2026-11-06)';
+  failsWith(refinement(point(`- [x] AC1 narrows to three moments? Answer: yes, three moments only. Serves: Re-read: AC1 reworded ${who}`)), /resolved point without "Serves: /);
+  failsWith(refinement(point(`- [x] AC1 narrows to three moments? Answer: ok Re-read: none reworded Serves: their word ${who}`)), /resolved point needs an answer of at least 10 characters/);
+  failsWith(refinement(point(`- [x] AC1 narrows to three moments? Answer: yes, three moments only. Re-read: Serves: their word ${who}`)), /decided without "Re-read: /);
+  assert.deepEqual(failuresOf(refinement(point(`- [x] AC1 narrows to three moments? Answer: yes, three moments only. Re-read: none reworded Serves: their word ${who}`))), []);
+});
+
+test('a "Cell:" line names rows that exist, as an AC\'s "Scenarios" does', () => {
+  failsWith(refinement(cellsWith(EDIT_CELL, 'Cell: edit x unreadable: S3, S99')), /"Dimensions": "Cell: edit x unreadable" names S99, which is no row/);
+});
+
+const LARGE = [DIMENSIONS_HEADER, '| The write | save, update, promote, move, delete, import | S1 |', '| The scope | user, project, folder, repo, none | S2 |', '| The format | 1.0, 2.0, 2.1 | S3 |'].join('\n');
+const LARGE_LETTERED = [DIMENSIONS_HEADER, '| A1. The write | save, update, promote, move, delete, import | S1 |', '| A2. The scope | user, project, folder, repo, none | S2 |', '| A3. The format | 1.0, 2.0, 2.1 | S3 |'].join('\n');
+
+test('a set above 50 cells names the enumerator that walks it: a test file and a quoted row', () => {
+  failsWith(refinement(dimensions(LARGE), { cells: false }), /"Dimensions": the set with no letter is 90 cells, above 50: .*Enumerator: <test file> "<row>"$/);
+  assert.deepEqual(failuresOf(refinement(dimensions(`${LARGE}\n\nEnumerator: tests/cells.test.ts "every write x scope x format cell"`), { cells: false })), []);
+  failsWith(refinement(dimensions(`${LARGE}\n\nEnumerator: a script we will write`), { cells: false }), /"Enumerator: a script we will write" names no test file and quoted row/);
+  failsWith(refinement(dimensions(LARGE_LETTERED), { cells: false }), /set A is 90 cells, above 50: .*Enumerator A: <test file> "<row>"$/);
+  failsWith(refinement(dimensions(`${LARGE_LETTERED}\n\nEnumerator: tests/cells.test.ts "every cell"`), { cells: false }), /set A is 90 cells, above 50/);
+  assert.deepEqual(failuresOf(refinement(dimensions(`${LARGE_LETTERED}\n\n- Enumerator A: tests/cells.test.ts "every cell of set A"`), { cells: false })), []);
+});
+
+test('the enumerator\'s file is held to the project file\'s provingTest, as a proving test is', () => {
+  const pester = { provingTest: /\.Tests\.ps1$/ };
+  const ac = { 'Acceptance criteria': SECTIONS['Acceptance criteria'].replaceAll('tests/server.test.ts', 'tests/Server.Tests.ps1') };
+  const body = (file) => ({ ...ac, ...dimensions(`${LARGE}\n\nEnumerator: ${file} "every cell"`) });
+  assert.deepEqual(checkRefinement(refinement(body('tests/Cells.Tests.ps1'), { cells: false }), pester).failures, []);
+  const wrong = checkRefinement(refinement(body('tests/cells.test.ts'), { cells: false }), pester).failures;
+  assert.ok(wrong.some((f) => /"Enumerator: tests\/cells\.test\.ts "every cell"" names no test file and quoted row/.test(f)), JSON.stringify(wrong));
+});
+
+test('a row the story changes names the existing rows that assert the old behaviour, or the grep that found none', () => {
+  failsWith(refinement(todayOf('changes: the contoso rule arrives in full')), /S2: "Today" must be "as today", "changes: /);
+  failsWith(refinement(todayOf('changes: the contoso rule arrives in full; dragged: tests/server.test.ts "the prompt moment"')), /S2: "Today" must be/);
+  failsWith(refinement(todayOf('new; dragged: tests/server.test.ts "the prompt moment"')), /S2: "Today" must be/);
+  assert.deepEqual(failuresOf(refinement(todayOf('changes: the contoso rule arrives in full; dragged: tests/server.test.ts "the prompt moment" fails today'))), []);
+});
+
+test("a live row holds what the main session saw on the code as it is today and the rows it drags; without a result it fails", () => {
+  const ran = 'live: main runs the prompt moment in a real session';
+  const rows = 'dragged: tests/server.test.ts "the prompt moment" passes today';
+  const noResult = /S2: "Today" is a live row with no result: .*before the GO/;
+  for (const cell of [ran, 'live:', `${ran}; ${rows}`, `${ran}; today:; ${rows}`, 'live: claude -p runs the update skill on a scratch store']) failsWith(refinement(todayOf(cell)), noResult);
+  failsWith(refinement(todayOf(`${ran}; today: the contoso rule arrives in full`)), /S2: "Today" must be "as today", "changes: /);
+  failsWith(refinement(todayOf(`${ran}; today: the contoso rule arrives in full; dragged: tests/server.test.ts "the prompt moment"`)), /S2: "Today" must be/);
+  failsWith(refinement(todayOf(`${ran}; ${rows}; today: the contoso rule arrives in full`)), /S2: "Today" must be/);
+  assert.deepEqual(failuresOf(refinement(todayOf(`${ran}; today: the contoso rule arrives in full; ${rows}`))), []);
+  assert.deepEqual(failuresOf(refinement(todayOf(`${ran}; today: the contoso rule arrives in full; no row asserts it (grep "prompt moment": 0 hits)`))), []);
+});
+
+test('"not run" fails with any reason after it', () => {
+  for (const cell of ['not run: timeout', 'not run: the entry point did not start', 'Not run']) {
+    const failures = failuresOf(refinement(todayOf(cell)));
+    assert.ok(failures.some((f) => /S2: "Today" is "not run.*before the GO/i.test(f)), `${cell}: ${JSON.stringify(failures)}`);
+  }
+});
+
+/** The valid states table with S2's "Carrier" cell replaced. */
+const carrierOf = (cell) => ({ 'States, moments and places': states('contoso rule absent | as today | the place record |', `contoso rule absent | as today | ${cell} |`) });
+
+test('every row names its carrier; "none today" needs a point under Conflicts that names the row', () => {
+  failsWith(refinement(carrierOf('')), /the row "S2 \| .* \| as today \| " has an empty cell/);
+  failsWith(refinement(carrierOf('none today')), /S2: "Carrier" is "none today", and no point under "Conflicts and unclear points" names S2/);
+  failsWith(refinement({ ...carrierOf('None today.'), ...point(`- [x] S21 needs a mark kept across a restart. Answer: keep it in the session record. Serves: own judgement (product owner, 2026-11-13)`) }), /no point under "Conflicts and unclear points" names S2/);
+  assert.deepEqual(failuresOf(refinement({ ...carrierOf('none today'), ...point(`- [x] S2 needs a mark kept across a restart, and nothing carries it today. Answer: keep it in the session record. Serves: own judgement (product owner, 2026-11-13)`) })), []);
+  assert.deepEqual(failuresOf(refinement(carrierOf('nothing to carry'))), []);
 });

@@ -19,7 +19,7 @@ function section(text, heading) {
 }
 
 const RULES = [
-  { name: 'one common brief and a short role brief per pane (product owner)', file: 'briefs.md', heading: 'The brief files', words: ['One common brief', 'once per story', 'about fifteen lines per pane', 'never at SKILL.md', 'what-points already known', 'no test suites and no probe scripts'] },
+  { name: 'one common brief and a short role brief per pane (product owner)', file: 'briefs.md', heading: 'The brief files', words: ['One common brief', 'once per story', 'about fifteen lines per pane', 'never at SKILL.md', 'what-points already known', 'a run is named by a scenario row, or it is not made'] },
   { name: 'the product owner writes the brief files first, known what-points included', file: 'SKILL.md', heading: 'The product owner\'s part', words: ['common brief', 'role brief', 'every what-point you already know of'] },
   { name: 'every story has a time box set at the GO', file: 'SKILL.md', heading: 'The gates', words: ['Every story has a time box', 'in hours beside the estimate', 'At half the box', 'at the box every pane stops', 'Going on needs the stakeholder\'s word'] },
   { name: 'a spike gets no refinement, no gates and no panes', file: 'SKILL.md', heading: 'Size decides the runs', words: ['Spike:', 'no gates and no panes', 'never goes through refinement or the gates', 'one-shot subagents', 'positive control', 'no mutation proofs', 'never given the product owner\'s conclusion'] },
@@ -50,9 +50,9 @@ test('the skill description loads the skill for a spike too and points at its sp
   assert.ok(text.includes('**A spike** never goes through refinement or the gates'), 'the section the description names is in the body');
 });
 
-test('the no-probes line binds only the decision briefs, never the review brief that requires probes', () => {
+test('the run rule binds only the decision briefs, never the review brief that requires probes', () => {
   const files = section(read('briefs.md'), 'The brief files');
-  assert.ok(files.includes('The gate-1 and gate-2 briefs, and a deciding architect\'s'), 'the prohibition names its briefs');
+  assert.ok(files.includes('The gate-1 and gate-2 briefs, and a deciding architect\'s'), 'the rule names its briefs');
   assert.ok(files.includes('The build and review briefs keep their own runs and probes'));
   assert.ok(section(read('briefs.md'), '5.').includes('or a probe'), 'brief 5 still asks the Reviewer to probe');
 });

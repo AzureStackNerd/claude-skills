@@ -85,7 +85,9 @@ drops an AC, and, in autonomous mode only, `(deciding architect, <date>)`. `chec
 decider: the one who proposes a point never decides it.
 
 A point that changes, narrows or drops an AC is the stakeholder's explicit word, at any gate, asked as one question
-before the work goes on. Nobody settles it alone: not the Developer by meeting the AC "differently", not the pair by
+before the work goes on. Their answer is followed by a re-read, at any gate too: the product owner greps every AC,
+row and proving-test name for what the answer changed, and records what it found in the point as `Re-read:`
+(`briefs.md` section 3). Nobody settles it alone: not the Developer by meeting the AC "differently", not the pair by
 rewording a row, and never by a code comment explaining why the AC does not hold somewhere. A test that asserts the
 contradicting behaviour is worse than none: it makes the violation look deliberate and reviewed.
 
@@ -190,7 +192,32 @@ the scenario rows and the backlog item's notes for the Architect.
 
 A refinement holds no how: no function, no schema or library choice, no design option. A design question that comes
 up while refining is not an open point there; it goes to gate 2 as a note for the pair. The proving test a refinement
-names is where the scenario will be proven, and the pair may move it.
+names is where the scenario will be proven, and the pair may move it. One fact about the code does belong to gate
+1: for every row, the Developer names the record or field that carries it today, what its Expected shows the user
+or keeps across a later moment, and the row's "Carrier" cell holds it, so the GO and gate 2 can see it. A row that
+needs a carrier the code lacks reads `none today`, and the checker fails it until an open point names the row, with
+its options priced. The cell is free text otherwise: the checker cannot tell a right carrier from a wrong one, so it
+holds only that the cell is there. Which carrier to build stays the pair's.
+
+**Each row says what the code does today.** A refinement is written from reading, and reading is where it goes
+wrong: traced on one product, 15 of the 62 changes that came back after a GO were a row or an AC that today's code
+contradicted, and each was found after the GO, at gate 2 by reading or at gate 3 by running. So at gate 1 the
+Developer runs what the scenario rows name, and nothing else: each row's operation on its state where the entry
+point exists, and, for every row whose behaviour the story changes or adds, the existing test rows that assert what
+its AC changes, found by grep. It lists those runs before the first one, and each row's "Today" cell holds the
+result: `as today`, `changes: <what the code gives instead>` or `new`, the last two followed by the rows the story
+drags (`dragged: <test file> "<row>" passes today`) or by the grep that found none. The TestWriter starts from those
+rows before the build. The checker fails an empty cell, any other wording and `not run: <why>`, so a row nobody ran
+is visible before the GO.
+
+Three bounds keep these runs from growing into experiments. The list is written before the first run, one run per
+line, so its size is known when gate 1 starts; the story's time box does not exist yet, since the GO sets it. A run
+writes only under the scratch path, on a copy, never to the stakeholder's own data or settings. And a run that
+would be paid or live (a model call, a session of the assistant, a billed or shared service) is no pane's: the Developer lists it with the rows it drags, and the main session runs each such line once on
+today's code at gate 1, before the GO, inside the same bound. Its cell reads
+`live: <what the main session ran>; today: <what it gave>; <the rows>`, and the checker fails a live cell with no
+result, so a live row says what today's code does like every other row. The live smoke after gate 2 is another
+run: it tries the new text on the riskiest path. The whole suite is never part of gate 1: it runs at gate 3.
 
 **Name the dimensions before the rows, and read the cell count.** A story's bugs live in the cells of a cross-product
 that no row covers, and nothing else in this process finds them: on one story a rule's way out covered updates and no
@@ -217,6 +244,17 @@ checker prints the product per set, never the cross of independent sets: crossin
 read 247 million cells, a number that says nothing about the rows a story needs. Keep each set to about 50 cells;
 the limits above hold per set.
 
+**Every cell of a set names its rows.** The table lists values; it never says which row covers which combination,
+and that is where rows go missing: of those 62 changes, 17 were a cell no row named, and in 7 of them both values
+already stood in the table. So below the table, every set of two or more dimensions with at most 50 cells holds
+one line per combination, `Cell: <value> x <value>: S3, S7`, or `n/a` with its reason in place of the rows. The
+checker fails a missing line and prints it ready to fill, and fails a line that names a row which does not exist.
+A set above 50 cells gets no hand list, and does not escape: it names the test row that walks every cell of it,
+`Enumerator: <test file> "<row>"` (`Enumerator A:` for set A), which the checker demands and holds to the same file
+rule as a proving test. That is the enumerator the story builds, written down where the GO, the estimate and the
+Reviewer can see it. That two sets never meet is a claim about the code: the Developer checks it while sizing, and
+sets that one function reads together are one set.
+
 ## Size decides the runs
 
 Stories run one at a time, each finished before the next starts; its size sets the runs:
@@ -224,7 +262,7 @@ Stories run one at a time, each finished before the next starts; its size sets t
 | Size | Gate 1 | Gates 2 and 3 | After the build |
 | --- | --- | --- | --- |
 | Small fix or debt item, no AC of its own | no refinement; the stop rule still holds | the Developer and the TestWriter | one review; a re-review only for a defect with an effect |
-| Bug of 1 to 3 points | one short read-only run: the Architect looks up the design decision behind the behaviour and puts it to the product owner as an open point (brief 1a), then writes the cause as the user sees it and a row per scenario, the Developer sizes it; the product owner answers an open what-point, the stakeholder one that changes an AC, each as one line with its strongest case against | the pair and the TestWriter | one review, one fix round, a re-review of the fix only |
+| Bug of 1 to 3 points | one short run that edits no file of the repository (the Developer's run list runs on a copy under the scratch path, where a save or an update may write): the Architect looks up the design decision behind the behaviour and puts it to the product owner as an open point (brief 1a), then writes the cause as the user sees it and a row per scenario, the Developer sizes it; the product owner answers an open what-point, the stakeholder one that changes an AC, each as one line with its strongest case against | the pair and the TestWriter | one review, one fix round, a re-review of the fix only |
 | Story, any size | the refinement by the Architect with the Developer sizing it (briefs 1a and 1b), then the product owner's own step (`briefs.md` section 3) | the pair and the TestWriter | as above |
 | Spike: a question answered by a written finding, no product code | none: the backlog item's ACs are its brief | no gates and no panes (see "A spike" below) | one independent reviewer, one fix round, a re-review of the fixes only |
 
@@ -240,8 +278,9 @@ written from what exists, naming what it could not settle.
 Gate 1 is at most two runs of the Architect and the Developer, never more (four runs in a row, each about 12 minutes
 and each re-reading the same code, once put refinement at about 6 hours for a 26-point feature): the refinement, and
 one round for the gaps the product owner's judgement finds. The product owner's step is no agent run, and no
-separate review of the refinement follows it. The pair checks each scenario row against the code at gate 2, so the
-estimate of the GO can still move there.
+separate review of the refinement follows it. The Developer's run list is part of the first run, not a run of its
+own. The pair still checks each scenario row against the code at gate 2, starting from the rows' "Today" cells, so
+the estimate of the GO can still move there.
 
 ## The product owner's part
 
@@ -269,7 +308,8 @@ estimate of the GO can still move there.
    they still run, else fresh ones that read the refinement. Give the Developer and the TestWriter the test files that
    import each module the change may touch (grep the tests for its importers). Each opens by telling `main` it is
    ready; send it work only after that line. The pair designs without you, messaging each other directly; a point that would
-   change an AC comes to you and goes to the stakeholder, one question each, and their answer goes back to both.
+   change an AC comes to you and goes to the stakeholder, one question each, and their answer goes back to both
+   once you have re-read every AC, row and proving-test name against it (`briefs.md` section 3).
    Gate 2 ends when the Developer reports READY and the Architect AGREED.
    **Live smoke before the build.** When an AC depends on what Claude does with a skill's or a tool's text over
    behaviour that already exists, the Developer writes the exact candidate text of that path, as the pair settled it,
@@ -349,6 +389,12 @@ and a design document it named 133.6k. Eight agents reading the whole refinement
 | "The story delivers value once story Y lands", yet `Waits on: none` | `Delivers value alone` is no: combine the stories before the GO |
 | The refinement says "None" under conflicts without a reason | The checker fails it; an empty list is a claim and needs its reason |
 | A second fix round on the same check | Stop patching: write the contract and a scenario table first |
+| A gate-1 or gate-2 pane runs the whole suite, a test file no grep named, or a script that tries an idea | A run no scenario row names: stop it; the idea goes to "Notes for gate 2" |
+| A gate-1 or gate-2 pane makes a paid or live call, or a run writes outside the scratch path | A run that is the main session's, or that touched the stakeholder's own data: stop it; the Developer lists the row as `live`, and the main session runs it once at gate 1 and records what it gave |
+| A row's "Today" cell says "new" or "no row asserts it" for a row nobody grepped for, or was filled in by the Architect | A run that was never made: the Developer runs the row or names the grep, and the Architect copies the cell as sent |
+| A row's "Carrier" cell reads `none today` and no open point names the row | A promise nothing carries: the checker fails it; price the options before the GO |
+| Every cell of a set reads `n/a`, or two sets are called independent though one function reads both | The cross-product was not thought through: place each cell on a row, and cross the sets that meet |
+| The stakeholder's answer is recorded and the work goes on without `Re-read:` | Another AC or row may still promise what the answer gave up: grep every cell of both tables, the cell lines and the user story first |
 | The user story's want or an AC's "Criterion" names a tool, a field, a file, a format version or a row id | A means, not an outcome: rewrite it as what the user sees, and move the means to the scenario rows |
 | A test's own comment says what it does not assert ("the save asks" where the row requires the question's words) | The expectation was narrowed to the code: fix the code to the row, then widen the assertion |
 | A teammate reports a defect in a file another teammate wrote minutes ago, without its mtime | It may be reading a snapshot: quote the line from disk before acting on it |
@@ -356,7 +402,10 @@ and a design document it named 133.6k. Eight agents reading the whole refinement
 | A story starts in a repository without `.claude/delivery.md` | Every brief and both checkers lack their commands and paths: stop, and offer to write the project file first |
 
 The checker counts declared fields (the user story's `As`, `I want` and `so that`, `Waits on:`, scenario ids,
-`Answer:`, `Serves:`, the decider at a resolved point's end) and reads no prose; it does not read the "How" section.
+`Answer:`, `Serves:`, the decider at a resolved point's end, each row's "Today" and "Carrier" cells, each set's
+`Cell:` lines or its `Enumerator:` line, and the `Re-read:` of a point the stakeholder decided) and reads no prose;
+it does not read the "How" section. It cannot see whether a run was made or a grep was run, only that the cell
+says which, and it cannot tell a right carrier from a wrong one.
 Four things stay a judgement: whether `Waits on: none` is true; whether the scenario rows cover every moment, place and
 stored state the backlog item names (an AC that says "every moment" with one row passes the checker); whether the
 refinement's user story is the backlog item's; and whether the user story's want and each AC's criterion are outcomes

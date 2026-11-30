@@ -50,6 +50,13 @@ and prints the size of the cross-product, so a story with
 Cross only what interacts: when sets of dimensions never meet in one scenario, start each dimension with its set's
 letter ("A1. The write", "A2. The scope", "B1. The reader"), and the checker prints one product per set instead of
 multiplying independent sets together. Keep each set to about 50 cells.
+Then say which rows cover each cell. Below the table, every set of two or more dimensions with at most 50 cells gets
+one line per combination of its values, in the table's order and spelled as the table spells them:
+"Cell: {a value of the first dimension} x {a value of the next}: S1, S4", or, for a combination that cannot happen or
+changes nothing, "Cell: {value} x {value}: n/a: {why}" with a reason of at least 20 characters. Dimensions with no
+letter are one set. Run the checker to get the list: it prints every line still missing. Every row a cell names must
+exist. A set above 50 cells gets no such list, because code walks it: name the test row that will, on one line,
+"Enumerator: {test file} "{row}"" ("Enumerator A: ..." for set A), which the checker demands in the list's place.
 With no second value anywhere, write "None: {why}" with a reason of at least 20 characters, as "Conflicts and unclear
 points" does: saying there is no cross-product is a decision, not an omission.
 When the project file sets "requiredDimensions", each of those dimensions gets its row with every value it lists,
@@ -64,12 +71,26 @@ section holds no table, so there only "Left out:" lines answer them. -->
 listed by at least one AC. The checker counts ids, never words, so whether the rows cover every moment, place and
 stored state the backlog item names is the product owner's judgement before the GO. Work on stored data writes the
 stored-state x write-operation table with every cell answered (an unanswered cell is a finding, in a fix round too);
-work on when or where something happens writes every moment and place it affects. -->
+work on when or where something happens writes every moment and place it affects.
+"Today" and "Carrier" are the Developer's cells, copied as it sends them (briefs.md, 1b).
+"Today" is what today's code does with the row, from a run the row itself names. The checker fails an empty cell and
+any wording but these:
+"as today" (today's code already gives the Expected);
+"changes: {what the code gives today instead}; {the rows}" (the line seen, quoted, then the rows the story drags);
+"new; {the rows}" (nothing to run yet);
+"live: {what the main session ran}; today: {what it gave}; {the rows}" (the run is paid or live, so the main session
+made it, once, at gate 1; without "today: ..." the cell fails).
+{the rows} is "dragged: {test file} "{row}" passes today" (or "fails today"), one for each existing test row that
+asserts the behaviour the story turns, or "no row asserts it (grep "{pattern}": 0 hits)".
+A line of the run list that did not finish reads "not run: {why}", which fails until it is run.
+"Carrier" is the record or field that carries today what the row's Expected shows the user or keeps across a later
+moment: its name, "nothing to carry", or "none today". A row that reads "none today" fails until a point under
+"Conflicts and unclear points" names its id. The cell states a fact about today's code; it chooses no design. -->
 
-| Id | State, moment or place | Operation | Expected |
-| --- | --- | --- | --- |
-| S1 | {one scenario} | {the operation} | {the observable result} |
-| S2 | {the next scenario} | {the operation} | {the observable result} |
+| Id | State, moment or place | Operation | Expected | Today | Carrier |
+| --- | --- | --- | --- | --- | --- |
+| S1 | {one scenario} | {the operation} | {the observable result} | {what today's code does with this row} | {what carries it today} |
+| S2 | {the next scenario} | {the operation} | {the observable result} | {what today's code does with this row} | {what carries it today} |
 
 ## Conflicts and unclear points
 
@@ -82,6 +103,9 @@ autonomous mode a fresh architect stands in for the stakeholder on such a point,
 "(deciding architect, {YYYY-MM-DD})". All on one line:
 "- [x] {point} Answer: {answer} Serves: {the decision or guardrail it reflects, quoted, or own judgement}
 (product owner, {YYYY-MM-DD})".
+A point the stakeholder decided, or an architect standing in for them, also says what the product owner's re-read of
+every AC, row and proving-test name found, before the decider: "Re-read: AC3, S7 reworded (stakeholder, {YYYY-MM-DD})"
+or "Re-read: none reworded (stakeholder, {YYYY-MM-DD})".
 With no points: "None: {why none}", the reason at least 20 characters. -->
 
 - [ ] {an AC that conflicts with another, with a plan finding, or with the code; or an AC that is unclear}

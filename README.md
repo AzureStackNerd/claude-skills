@@ -82,6 +82,24 @@ case? The product owner answers that point before the GO, quoting the decision.
 refinement must answer (the states of a stored record, say); `check-refinement.mjs` fails a refinement that neither
 lists each value in that dimension's row nor leaves it out on a `Left out: <value>: <reason>` line. Without the field
 nothing changes.
+**Upgrading to delivery 0.11.0:** gate 1 now finds what used to come back after the GO, and a refinement written for
+an older version fails the checker until it holds what follows. (1) The scenario table has two more columns. `Today`
+says what today's code does with each row: `as today`, `changes: <what it gives instead>; <the rows>`,
+`new; <the rows>` or `live: <what the main session ran>; today: <what it gave>; <the rows>`, where `<the rows>` is
+`dragged: <test file> "<row>" passes today` (or `fails today`) for each existing test row the story turns, or
+`no row asserts it (grep "<pattern>": 0 hits)`. `Carrier` names the record or field that carries today what the row
+promises to tell or keep; `none today` fails until an open point names the row. The Developer fills both from a run
+list written before the first run: each row's own operation on its own state, and the existing test rows a grep
+finds for the behaviour an AC changes. A pane at gate 1 or 2 may run exactly that, on a copy under the scratch path:
+never the whole suite, never a script no row asks for, never a paid or live call: the main session runs such a row
+once at gate 1 and its result goes into the cell. `not run: <why>` marks a line left
+over, and fails. (2) Under "Dimensions", every set of two or more dimensions with at most 50 cells has a
+`Cell: <value> x <value>: <S ids, or n/a: why>` line per combination, each id a row; the checker prints the missing
+ones ready to fill. A set above 50 cells names the test row that walks it, `Enumerator: <test file> "<row>"`.
+(3) A point the stakeholder decided ends `Re-read: <the ACs and rows reworded, or none reworded> (stakeholder, <date>)`:
+after every answer, at any gate, the product owner greps the user story, every cell of both tables and every cell
+line for what the answer changed. A project that kept "no test suites and no probe scripts at gates 1 and 2" in its
+`briefRules` removes that line.
 `plugins/delivery/skills/delivering-a-story/project-file-template.md` describes every field and shows a filled example.
 In a repository without one, the skill stops at the start of a story and offers to write it.
 
@@ -90,7 +108,7 @@ In a repository without one, the skill stops at the start of a story and offers 
 Scripts use Node's standard library only. From the repository root:
 
 ```shell
-node --test --test-concurrency=4 plugins/delivery/skills/delivering-a-story/check-refinement.test.mjs plugins/delivery/skills/delivering-a-story/check-gate.test.mjs tests/no-project-specifics.test.mjs tests/delivery-speed-rules.test.mjs tests/delivery-slim-rules.test.mjs tests/delivery-direct-messages.test.mjs tests/delivery-review-sentences.test.mjs tests/delivery-decision-lookup.test.mjs tests/session-plugin.test.mjs tests/reader.test.mjs
+node --test --test-concurrency=4 plugins/delivery/skills/delivering-a-story/check-refinement.test.mjs plugins/delivery/skills/delivering-a-story/check-gate.test.mjs tests/no-project-specifics.test.mjs tests/delivery-speed-rules.test.mjs tests/delivery-slim-rules.test.mjs tests/delivery-direct-messages.test.mjs tests/delivery-review-sentences.test.mjs tests/delivery-decision-lookup.test.mjs tests/delivery-gate1-today.test.mjs tests/session-plugin.test.mjs tests/reader.test.mjs
 claude plugin validate .
 pwsh -NoProfile -Command "Invoke-Pester -Path plugins/session/scripts/Test-Handoff.Tests.ps1"
 ```

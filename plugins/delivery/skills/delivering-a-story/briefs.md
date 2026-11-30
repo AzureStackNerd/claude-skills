@@ -40,8 +40,15 @@ cost the hours. The product owner writes, in the story's scratch path:
   turn only to wait for an answer you need, never wait, sleep or poll); and what not to read.
 - **One role brief of about fifteen lines per pane, per gate**: it points at the common brief and at its own section of
   this file only, never at SKILL.md, and names the ACs, rows and files its work touches. The gate-1 and gate-2
-  briefs, and a deciding architect's, say what the pane may not do: no test suites and no probe scripts, one pass
-  from the code and the named docs. The build and review briefs keep their own runs and probes.
+  briefs, and a deciding architect's, say what the pane may run: **a run is named by a scenario row, or it is not
+  made.** A row names two kinds of run: its own operation on its own state, through an entry point that exists
+  today, and the existing test rows that a grep finds for the behaviour its AC changes. The Developer lists them
+  before the first one (brief 1b, "The run list"), so its gate-1 brief names the project file's row command. Never
+  the whole suite, never a test file no grep named, and never a script that tries what no row asks: an idea for one
+  goes to "Notes for gate 2". Never a paid or live call either (a model call, a billed or shared service): a row
+  that needs one is run by the main session, once, at gate 1 (section 3). A run writes only under the scratch path,
+  never to the stakeholder's own data or settings. Everything else at these gates is one pass from the code and the named
+  docs. The build and review briefs keep their own runs and probes.
 - **The what-points already known go into the Architect's gate-1 brief**, each with the facts the product owner has,
   so the pair prices their options in the one run and no extra round discovers them.
 
@@ -93,7 +100,7 @@ cost the hours. The product owner writes, in the story's scratch path:
   extends to the other was the bug's real question.
 - Write the refinement from `<skill dir>/refinement-template.md` to the path given, then run
   `node <skill dir>/check-refinement.mjs <path>` from the repository root and fix until the only failures left are
-  open points.
+  open points and the "Today" cells the Developer has yet to send.
 - "User value" opens with the user story, `As <role>, I want <what>, so that <why>.`: the one in the backlog item's
   description, or, when it has none or its want is a means, one you propose and return in your report for the
   product owner to decide and put there.
@@ -114,6 +121,17 @@ cost the hours. The product owner writes, in the story's scratch path:
   cover it; read the cell count the checker prints. A value no row names is the bug a reviewer will find: one story's
   way-out rule covered updates and nothing named a save or a promote, and three of its four fix rounds were those
   cells. Over about 50 cells, the enumerator is part of the story and part of the estimate, not a fix round.
+- **Then fill the cells.** The table names values; it does not say which row covers which combination. For every
+  set of two or more dimensions with at most 50 cells, write one `Cell:` line per combination of its values below
+  the table, the values in the table's order and spelled as the table spells them:
+  `Cell: <value> x <value>: S3, S7`, or `Cell: <value> x <value>: n/a: <why it cannot happen, or changes nothing>`.
+  Run the checker to get the list: it prints every line still missing, ready to fill. A cell you cannot place is
+  the row nobody wrote, and it is cheaper now than after the GO: traced on one product, 17 of the 62 changes that
+  came back after a GO were such a cell, and in 7 of them both values already stood in the table. Two of those
+  crossed sets the table had called independent, so when the Developer reports that one function reads two sets
+  together (brief 1b), give them one letter and cross them. A set above 50 cells is walked by code, not by hand:
+  name the test row that will walk every cell of it, `Enumerator: <test file> "<row>"` (`Enumerator A:` for set
+  A), which the checker demands in place of the cell lines, and count it in the estimate.
 - Every moment, place and stored state the change touches is a scenario: a row with its own id (S1, S2, ...) under
   "States, moments and places", its "Expected" written as what the user observes. Every AC lists the ids of its
   scenarios and names a proving test (`<test file> "<row>"`, a file in the tests, named as the project file's
@@ -125,6 +143,18 @@ cost the hours. The product owner writes, in the story's scratch path:
 - **The estimate is the Developer's count and yours.** When your rows are written, message the Developer that they
   are, and wait for its count (brief 1b). Write the estimate you both agree on; when you do not agree, write the
   higher one and give both, with their bases, in your report.
+- **Each row's "Today" and "Carrier" cells are the Developer's, copied as sent.** With its count the Developer
+  sends, per row, what today's code does with it and what carries its Expected today (brief 1b). Write each cell
+  into the row's "Today" and "Carrier" columns unchanged; you never fill one from your own reading of the code. A
+  line of its run list that was left over arrives as `not run: <why>`, which the checker fails on purpose: it goes
+  to the product owner as a gap before the GO, never into the refinement as a guess.
+- **Where the Developer shows a row to be wrong about today, settle it before the GO.** When only the row's account
+  of today was wrong ("as today" where it is not), correct the row from the line the Developer saw. When the row's
+  Expected or its AC cannot hold against what was seen, write an open point that quotes that line. A row whose
+  "Carrier" cell reads `none today` has no carrier today and is an open point too, and the checker fails the row
+  until a point names its id: what the Expected needs kept or told, that no record or field carries it, and the
+  options priced. The "Carrier" column states a fact about today's code, so it is no how; which carrier to build
+  stays gate 2's.
 - `Waits on:` is exactly `none`, or the backlog items the value waits on. If the story delivers nothing a user can see
   on its own and a value cut exists, do not finish the refinement: return NO VALUE ALONE with the stories to combine
   with. Only when no value cut exists, write `no: no value cut exists; <why>` and name what it waits
@@ -137,8 +167,8 @@ cost the hours. The product owner writes, in the story's scratch path:
   without both is marked unpriced: on one story an option sent as "the AC as written" with no price grew the story
   from 3 to 8 points over two extra rounds of questions, because the record format and the carrier it needed were
   found only after it was picked.
-- Return: the checker's output, the estimate with the Developer's count, and the open points, each with its options
-  and their prices; or NO VALUE ALONE.
+- Return: the checker's output, the estimate with the Developer's count, the rows left `not run`, and the open
+  points, each with its options and their prices; or NO VALUE ALONE.
 
 ## 1b. Sizing (Developer): how big, from the code
 
@@ -150,11 +180,66 @@ cost the hours. The product owner writes, in the story's scratch path:
   rows it adds or changes (a refusal it lifts or rewords drags its rows: grep its text), and the expected lines of
   source and of tests. Send the Architect that count and the points it gives (1, 2, 3, 5 or 8; above 8 is a split by
   value).
-- Send the Architect, in the same message, each moment, place or stored state the code touches that no row names.
+- Send the Architect, in the same message, each moment, place or stored state the code touches that no row names,
+  and each pair of dimension sets whose values one function reads together: the table calls sets independent, and
+  only the code can say that they are.
+- **The run list comes before the first run.** You run code at this gate, and only what a scenario row names. When
+  the rows are written, write `run-list.md` under the scratch path, one line per scenario row,
+  `AC | row | command | input`, and send the Architect its path before you run anything. Each line is derived from
+  its row, never chosen:
+  - every row whose entry point exists today: the row's operation on the row's state through that entry point (a
+    command, a tool, a hook), or the shipped function over the data the row names;
+  - every row whose behaviour the story changes or adds, whether its entry point exists or not: the existing test
+    rows that assert what its AC changes, found with
+    `grep -rn "<the sentence, refusal or name the AC changes>" <the tests>`, each run alone with the project
+    file's row command. Those are the rows the story drags: for a changed behaviour they pin the old one, and for
+    a behaviour that does not exist yet they are its only baseline. No hit is a result too.
+- **A run that would be paid or live is never yours.** A row whose run makes a model call, starts a session of the
+  assistant, or calls a billed or shared service gets no run from you. Its line reads `live` and names exactly what to run and on which copy; send it to `main`
+  with the rows the grep found for it. The main session runs that line once on today's code at this gate, before
+  the GO (section 3), and sends the Architect what it gave. The run after gate 2 is another thing: the live smoke
+  tries the new text on the riskiest path only, and says nothing about today.
+- **A run writes only under the scratch path.** Point every run at a copy there: a scratch store, a temp folder, a
+  copy of the data the row names. A run never writes the stakeholder's own data or settings, and never the working
+  tree; a row that could only be run against those is `live` too.
+- **Run each line once, and nothing else.** One driver file under the scratch path may call an entry point. No new
+  test, no fixture beyond the row's state, no mutation, no timing loop unless an AC names a number, never a test
+  file the grep did not name, and never the whole suite. What a run shows that no row names goes to the Architect
+  as a missing row or a note for gate 2; you do not follow it with another run. The list is the bound, and it is
+  known before the first run: one run per line, each in the foreground under the timeout every brief sets. An
+  experiment that no row asks for is the open-ended work this gate has no room for.
+- **Send the Architect each row's "Today" cell**, in one of these forms, which the checker holds it to:
+  - `as today`: today's code already gives the row's Expected;
+  - `changes: <what the code gives today instead>; <the rows>`: the line you saw, quoted, where the story changes
+    it, then the rows the grep found;
+  - `new; <the rows>`: nothing to run yet, only the rows the grep found;
+  - `live: <what the main session ran>; today: <what it gave>; <the rows>`: the run is paid or live, so the main
+    session made it. You send the first part and the rows; the result comes from `main`, and until it does the
+    cell fails the checker.
+
+  `<the rows>` is `dragged: <test file> "<row>" passes today` (or `fails today`), one for each existing row the
+  story will turn, or `no row asserts it (grep "<pattern>": 0 hits)`. A line that did not finish (it timed out,
+  the entry point would not start) is `not run: <why>`. Say so; never guess its cell, and never write "new" or
+  "no row asserts it" for a row you did not grep for.
+- **Say where a row is wrong about today.** A row that takes today's behaviour for granted (the words "as today", a
+  refusal's text, a number, a version) and is not what you saw, and an Expected that what you saw makes
+  impossible, go to the Architect with the line seen. That is a point before the GO, where it costs one question;
+  traced on one product, 15 of the 62 changes that came back after a GO were a row or an AC that today's code
+  contradicted, each found at gate 2 by reading or at gate 3 by running.
 - Price each option of each open point the same way: the points it adds, the files it touches and any new record,
   field or carrier it needs, read in the code, not inferred from the option's name.
+- **Name the carrier of every row.** What a row's Expected shows the user comes from somewhere, and what it keeps
+  across a later moment (a restart, a compaction, another process) is kept somewhere. For each row, read in the
+  code which record or field carries that today, and send the Architect the row's "Carrier" cell with its "Today"
+  cell: the record or field by its name; `nothing to carry`, when the Expected rests on nothing stored or passed
+  on; or `none today`, when it needs a carrier and the code has none. A `none today` row has no carrier today:
+  send what must be carried with its options priced like any open point's, since the GO decides it. On one story
+  an AC promised a mark "also across a resume" while a row promised that nothing was kept on disk; that the two
+  could not both hold was found at gate 2, and the AC was narrowed after the GO.
 - A design question you meet goes to the Architect for "Notes for gate 2"; you choose no design yet.
-- Return: your count, your points, and the rows you found missing.
+- Return: your count, your points, each row's "Today" and "Carrier" cells with the path of the run list, the rows
+  not run, the rows for the main session's live run, the rows with no carrier today, and the rows you found
+  missing.
 
 ## 2a. Design (Architect)
 
@@ -181,7 +266,9 @@ cost the hours. The product owner writes, in the story's scratch path:
   `DEVELOPER_READY`. Write no code yet.
 - Read the refinement, its "Notes for gate 2", the design docs it names and the code each AC touches. Check each
   scenario row's "Expected" against the code: a row the code makes wrong, or a moment, place or stored state the code
-  touches that no row covers, is a point to settle with the Architect.
+  touches that no row covers, is a point to settle with the Architect. Start from the "Today" cell of each row: what
+  gate 1 ran is not run again, the rows a cell names as `dragged:` are what the build will turn, and the "Carrier"
+  cell says where today's code keeps what the row promises.
 - Send the Architect your proposal: per AC, how you would meet it (the sites you would change, the contract each
   change touches, the test that proves it), and the rows you found. Settle every choice with the Architect; ask the
   TestWriter where a choice is hard to test.
@@ -221,10 +308,32 @@ own point.
   either: ask the stakeholder, one question per point with the options and your recommendation, and record their
   answer as `(stakeholder, <YYYY-MM-DD>)`, or with the name the project file's `"stakeholder"` sets. In autonomous
   mode it goes to a fresh architect standing in for them (SKILL.md, "The team and who decides"), recorded as
-  `(deciding architect, <YYYY-MM-DD>)`. Leave such a point `- [ ]` until it is answered.
+  `(deciding architect, <YYYY-MM-DD>)`. Leave such a point `- [ ]` until it is answered. Either way the point
+  holds what your re-read found, `Re-read: <...>`, before the decider (below).
 - An answer that needs a new row goes to the Architect with the gaps. Any other change to a scenario (its operation,
   its expected result, its row, or its id in an AC's "Scenarios") can narrow that AC: it goes to the stakeholder,
   with the old and the new wording, even when the pair agrees on it.
+- **After every answer of the stakeholder's, re-read before the work goes on, at this gate and at every later
+  one.** An answer changes more than the rows its question named. Grep the refinement for the old wording and for
+  the case the answer names or gives up, in the user story, in every cell of both tables (an AC's criterion,
+  scenarios and every proving-test name; a row's state, operation, Expected, "Today" and "Carrier"), and in every
+  `Cell:` and `Enumerator:` line. Each hit the answer makes untrue goes to the Architect to reword (a How line to the
+  Developer), and the recorded point says what the re-read found, before its decider:
+  `Re-read: AC3, S7, S10 reworded`, or `Re-read: none reworded`. The checker fails a point the stakeholder, or an
+  architect standing in for them, decided without it. On one story an answer gave up a case and the AC went on
+  promising it until the Developer read it at gate 2; on another, seven rows still said "as today" after the AC
+  they served had been settled.
+- A `not run: <why>` cell fails the checker and is yours to settle: have the Developer run that line again once
+  its reason is gone. The GO waits for it, because a row nobody ran is where the next change after the GO comes
+  from.
+- **A `live` line of the run list is yours to run, once, at gate 1.** The Developer sends each row whose run would
+  be paid or live with what to run, on which copy under the scratch path, and the rows it drags. Run each such
+  line yourself once on today's code, before the GO, inside the list's bound: one run per line, nothing the line
+  does not name, and a paid run only within what the stakeholder has agreed to spend. Send the Architect what it
+  gave, and the cell becomes `live: <what was run>; today: <what it gave>; <the rows>`. A live cell without its
+  result fails the checker, so the GO waits for it as it does for a `not run` cell. This is not the live smoke
+  after gate 2, which tries the new text on the riskiest path; it is the same question every other row answers,
+  what today's code does.
 - Have the Scrum Master run the checker until it prints PASS (brief 6). Then ask the stakeholder for the GO with the
   user value line and the estimate, naming a "no value cut exists".
 
@@ -284,7 +393,9 @@ own point.
 - **Before the build**, right after gate 2 (and after the live smoke, when the story has one) and before the
   Developer's first edit, read the ACs, the scenario rows and the How lines, and write one end-to-end case per AC and
   one row per branch of the behaviour: each input the scenario rows name crossed with each stored state that reaches
-  it. Drive each through the entry point the user calls (a command, a tool, a hook), never through a function the
+  it. A "Today" cell that names rows as `dragged:` (after `changes:` or after `new;`) lists the existing test rows
+  the story turns, with what each does today: start from those.
+  Drive each through the entry point the user calls (a command, a tool, a hook), never through a function the
   build has yet to write, so a row fails on its own assertion and not at import; an entry point that does not exist
   yet is named, with its inputs, in a How line by the pair, never invented by you. See each one red on the base, its
   own failure line quoted, or green with one line saying why that behaviour must stay as it is. Report them to `main`
@@ -361,7 +472,8 @@ own point.
 - **Watch the messages between panes**, at every gate and whenever `main` asks: read each pane with
   `hc read <pane> --lines 80`. When a message breaks the process (a pane changes, narrows or drops an AC on its own;
   two panes write one file; a stream of follow-ups instead of one message per point; a message that should have gone
-  to `main`), set it straight with that pane directly: one short message naming the rule and what to do instead (an
+  to `main`; at gate 1 or 2, a run no scenario row names, such as the whole suite or a script that tries an idea),
+  set it straight with that pane directly: one short message naming the rule and what to do instead (an
   AC point goes to `main` with its options). A message that proposes to drop, skip, change or work around an AC or a
   scenario row (an `AC<n>` or `S<n>`) goes to `main` without judging whether it narrows the AC: tell that pane to send
   it to `main`, and say so in your report. You decide no content. Tell `main` in your next report what you saw, whom
@@ -373,8 +485,10 @@ own point.
   stories by its numbers.
 - Gate 1: `node <skill dir>/check-refinement.mjs <refinement>` from the repository root, whose project file says
   which test file names count. Report PASS, or each failure and whose it is: an open
-  point is the product owner's (a what-point) or the stakeholder's (an AC change); any other failure is the
-  Architect's.
+  point is the product owner's (a what-point) or the stakeholder's (an AC change); a "Today" cell that is empty or
+  in no known form, and an empty "Carrier" cell, are the Developer's, who sends the cells the Architect copies; a
+  `not run` cell, a live row with no result and a point without `Re-read:` are the product owner's; any other failure, a missing `Cell:` or
+  `Enumerator:` line and a `none today` row without its point among them, is the Architect's.
 - Gate 3, after each area: `node <skill dir>/check-gate.mjs` from the repository root (the quick checks). The first
   time the touched files go green, and again at the gate, the whole suite with `--suite`: first ask `main` for a quiet
   tree (no edit and no mutation in the source or the tests until you report the run finished). At

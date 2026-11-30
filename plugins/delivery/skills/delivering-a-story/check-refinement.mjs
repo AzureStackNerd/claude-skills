@@ -12,16 +12,25 @@
 //   built (on one story three of its four fix rounds were cells of the product that no row named); when the project
 //   file sets "requiredDimensions", each listed dimension has its row with every listed value, or a
 //   "Left out: <value or dimension>: <reason>" line, a "None" section included;
+// - every set of two or more dimensions with at most 50 cells holds a "Cell: <value> x <value>: <S ids>" line per
+//   combination of its values, or "n/a: <reason>" in place of the ids; a missing line is printed ready to fill, and
+//   each id a line names is a row; a set above 50 cells holds an "Enumerator: <test file> "<row>"" line instead;
 // - each AC row lists at least one scenario id (S1, S2, ...) under "Scenarios" and names its proving test file and
 //   quoted row; a test file is one named *.test.js, *.test.ts or the like, unless the project file in the working
 //   folder (.claude/delivery.md) sets "provingTest", a regular expression the file's path must match;
 // - "States, moments and places" has one row per scenario id; each id an AC lists is a row, and each row is listed by
-//   at least one AC;
+//   at least one AC; each row's "Today" cell says what today's code does with it, as "as today",
+//   "changes: <seen>; <the rows>", "new; <the rows>" or "live: <what was run>; today: <seen>; <the rows>" (a live row
+//   without its result fails), where <the rows> is
+//   "dragged: <test file> "<row>" passes today" (or fails) or "no row asserts it (grep "<pattern>": 0 hits)"; a cell
+//   that starts "not run" fails; each row's "Carrier" cell is filled, and a row that reads "none today" is named by a
+//   point under "Conflicts and unclear points";
 // - every point (a task-list item under any list marker, blockquoted or not) sits under "Conflicts and unclear
 //   points"; none is open; a resolved one reads "<point> Answer: <answer> Serves: <...> (<who>, YYYY-MM-DD)", where
 //   <who> is the product owner, the stakeholder (the word "stakeholder", or the name the project file's "stakeholder"
 //   sets) or, in autonomous mode, a deciding architect; an open point is answered by the product owner for a
-//   what-question, by the stakeholder when the answer changes, narrows or drops an AC;
+//   what-question, by the stakeholder when the answer changes, narrows or drops an AC; a point the stakeholder or a
+//   deciding architect decided also holds "Re-read: <...>", what the re-read of every AC and row found;
 // - the estimate is 1, 2, 3, 5 or 8 points with its basis.
 // What stays a judgement: whether "Waits on: none" is true, whether the scenarios are complete, whether the user story
 // is the backlog item's, and whether the user story's want and each AC's criterion are outcomes the user can observe.
@@ -80,11 +89,41 @@ function itemsOf(body) {
 }
 const AC_COLUMNS = ['AC', 'Criterion', 'Scenarios', 'Proving test'];
 const DIMENSION_COLUMNS = ['Dimension', 'Values', 'Rows'];
-const STATE_COLUMNS = ['Id', 'State, moment or place', 'Operation', 'Expected'];
+const STATE_COLUMNS = ['Id', 'State, moment or place', 'Operation', 'Expected', 'Today', 'Carrier'];
+/**
+ * A row's "Today" cell: what today's code does with the row, from the Developer's run list at gate 1. A row the story
+ * changes or adds also says which existing test rows assert the behaviour it turns, each with whether it passes or
+ * fails today, or the grep that found none: those are the rows the build drags, and the TestWriter starts from them.
+ * A row whose run would be paid or live is no pane's: the main session runs it once at gate 1 and the cell holds
+ * what it gave, with the dragged rows like any changed row; a live cell without that result fails. "not run" is the
+ * other thing a cell may say that fails, so a row that was skipped shows before the GO.
+ */
+const DRAGGED = String.raw`(?:dragged:\s*\S.*"[^"]+".*\b(?:pass(?:es)?|fails?)\b.*|no row asserts it\s*\(grep\s+"[^"]+":\s*0 hits\)\.?)`;
+const TODAY_FORMS = [
+  /^as today\.?$/i, // today's code already gives the row's Expected
+  new RegExp(String.raw`^changes:\s*\S.{4,}?;\s*${DRAGGED}$`, 'i'), // today's code gives something else, quoted, and the rows that assert it
+  new RegExp(String.raw`^new;\s*${DRAGGED}$`, 'i'), // nothing to run yet: the existing rows the story turns, or the grep that found none
+  new RegExp(String.raw`^live:\s*\S.{4,}?;\s*today:\s*\S.{4,}?;\s*${DRAGGED}$`, 'i'), // paid or live: what main ran, what it gave, the rows
+];
+const TODAY_NOT_RUN = /^not run\b/i;
+/** A live row the main session has not run yet, or whose result is not written down: no "today: <what it gave>" part. */
+const TODAY_LIVE_PENDING = /^live:(?!.*;\s*today:\s*[^\s;])/i;
+const TODAY_WORDS = '"as today", "changes: <what today\'s code gives instead>; <the rows>", "new; <the rows>" or "live: <what the main session ran>; today: <what it gave>; <the rows>", where <the rows> is "dragged: <test file> "<row>" passes today" (or fails) or "no row asserts it (grep "<pattern>": 0 hits)"';
+/** A "Carrier" cell that says nothing carries what the row's Expected tells or keeps: it needs a point that names the row. */
+const NO_CARRIER = /^none today\.?$/i;
+/** An "Enumerator: <test file> "<row>"" line in "Dimensions", for a set above CELL_LIMIT; "Enumerator A:" names set A. */
+const ENUMERATOR_LINE = /^[ \t]*(?:[-*+][ \t]+)?Enumerator(?:[ \t]+([A-Z]))?:[ \t]*(.*\S)[ \t]*$/gim;
+/** A set of dimensions gets a hand-written line per cell up to this size; beyond it the enumerator is part of the story. */
+const CELL_LIMIT = 50;
+/** A "Cell: <value> x <value>: <S ids, or n/a: reason>" line in "Dimensions", a list marker allowed before it. */
+const CELL_LINE = /^[ \t]*(?:[-*+][ \t]+)?Cell:[ \t]*(.*\S)[ \t]*$/gim;
+const CELL_ANSWER = /^(.*?)[ \t]*:[ \t]*(S\d+(?:[\s,;]+S\d+)*|n\/a\b[ \t]*:?[ \t]*(.*))$/i;
 /** The stakeholder's tag when the project file names nobody: the person who decides an AC change and gives the GO. */
 export const DEFAULT_STAKEHOLDER = 'stakeholder';
 /** A stakeholder's name as a tag "(<name>, <date>)" can hold it: a letter first, then letters, spaces, . ' or -. */
 const STAKEHOLDER_NAME = /^\p{L}[\p{L} .'-]*$/u;
+/** The product owner's tag at a resolved point's end: its answers change no AC, so they carry no "Re-read:". */
+const PRODUCT_OWNER_TAG = /\(product owner,\s*\d{4}-\d{2}-\d{2}\)\s*$/i;
 /** Team roles, which never sign as the stakeholder: the proposer or the builder would then decide its own point. */
 const TEAM_ROLES = /\b(?:product owners?|architects?|developers?|builders?|test[ -]?writers?|testers?|reviewers?|scrum[ -]?masters?)\b/i;
 
@@ -300,7 +339,7 @@ function checkRequired(body, rows, required, fail, inNone = false) {
  * rule covered updates and nothing covered a save or a promote, and three of its four fix rounds were
  * those cells. The row ids are not cross-checked against the states table here: checkLinks does that.
  */
-function checkDimensions(body, fail, note, { requiredDimensions } = {}) {
+function checkDimensions(body, fail, note, { requiredDimensions, provingTest } = {}) {
   const text = body.trim();
   if (/^None\b/i.test(text)) {
     const reason = /^None\b:?\s*([\s\S]*)$/i.exec(text)?.[1]?.trim() ?? '';
@@ -333,9 +372,10 @@ function checkDimensions(body, fail, note, { requiredDimensions } = {}) {
       continue;
     }
     const set = SET_LETTER.exec(dimension)?.[1] ?? '';
-    const entry = sets.get(set) ?? { product: 1, counted: [] };
+    const entry = sets.get(set) ?? { product: 1, counted: [], lists: [] };
     entry.product *= list.length;
     entry.counted.push(`${dimension || '?'} ${list.length}`);
+    entry.lists.push(list);
     sets.set(set, entry);
     const covered = ids.split(/[\s,;]+/).filter((token) => SCENARIO_ID.test(token));
     if (covered.length === 0) {
@@ -347,11 +387,12 @@ function checkDimensions(body, fail, note, { requiredDimensions } = {}) {
       note(`"${DIMENSIONS}": ${dimension || 'a row'} has ${list.length} values and ${covered.length} row(s): a value no row names is the cell a reviewer finds later`);
     }
   }
+  const cells = checkCells(body, new Map([...sets].map(([set, { lists }]) => [set, lists])), fail, provingTest);
   const lettered = [...sets.keys()].filter(Boolean).sort();
   if (lettered.length === 0) {
     const { product, counted } = sets.get('') ?? { product: 1, counted: [] };
     if (counted.length > 0) note(`"${DIMENSIONS}": the cross-product is ${product} cells (${counted.join(' x ')})`);
-    return;
+    return cells;
   }
   for (const set of lettered) {
     const { product, counted } = sets.get(set);
@@ -359,6 +400,114 @@ function checkDimensions(body, fail, note, { requiredDimensions } = {}) {
   }
   const loose = sets.get('');
   if (loose) note(`"${DIMENSIONS}": the dimensions with no set letter are ${loose.product} cells (${loose.counted.join(' x ')})`);
+  return cells;
+}
+
+/**
+ * Contract T: every scenario row says what today's code does with it, in one of the forms of TODAY_FORMS. The cell is
+ * the Developer's, from a run the row itself names (its operation on its state, and the existing test rows that
+ * assert what its AC changes). Traced on one product, 15 of 62 changes that came back after a GO were a row or an AC
+ * that today's code contradicted, found at gate 2 by reading or at gate 3 by running. An empty cell, any other wording
+ * and "not run" all fail, each with its own line, so "new" never stands for a run nobody made.
+ */
+function checkToday(id, cell, fail) {
+  const said = cell.replace(/`/g, '').trim();
+  if (!said) {
+    fail(`"${STATES}": ${id}: "Today" is empty: the Developer's run list gives every row its cell, ${TODAY_WORDS}`);
+  } else if (TODAY_NOT_RUN.test(said)) {
+    fail(`"${STATES}": ${id}: "Today" is "${said}": a line of the run list was left over, and the Developer runs it before the GO`);
+  } else if (TODAY_LIVE_PENDING.test(said)) {
+    fail(`"${STATES}": ${id}: "Today" is a live row with no result: the main session runs it once on today's code, on a copy under the scratch path, before the GO, and the cell then reads "live: <what was run>; today: <what it gave>; <the rows>": ${said}`);
+  } else if (!TODAY_FORMS.some((form) => form.test(said))) {
+    fail(`"${STATES}": ${id}: "Today" must be ${TODAY_WORDS}: ${said}`);
+  }
+}
+
+/**
+ * Contract C, the cells: a set of two or more dimensions with at most CELL_LIMIT cells holds one "Cell:" line per
+ * combination of its values, in the table's order, naming the scenario rows that cover it or "n/a" with its reason.
+ * The table alone names values, never which row covers which combination: traced on one product, 17 of 62 changes
+ * that came back after a GO were a cell no row named, and in 7 of them both values stood in the table. A set of one
+ * dimension has no combination (its "Rows" cell covers it). A set above the limit is walked by code, not by hand, so
+ * it names that code instead: one "Enumerator: <test file> "<row>"" line ("Enumerator A:" for set A), the test row
+ * that will walk the set's cross-product, held to the same file rule as a proving test. Without it one more value
+ * would switch the whole check off and the enumerator the story owes would be written down nowhere.
+ * `sets` maps a set's letter ('' for the dimensions without one) to its dimensions' value lists. Returns each cell
+ * line's name and scenario ids, for checkCellRows.
+ */
+function checkCells(body, sets, fail, provingTest) {
+  const key = (values) => values.map(plain).join('\u0001');
+  const wanted = new Map();
+  const enumerators = new Map();
+  for (const [, letter, said] of body.matchAll(ENUMERATOR_LINE)) {
+    const named = provingTest ? provingTest.test(provingPath(said)) : DEFAULT_TEST_FILE.test(said);
+    const shown = `Enumerator${letter ? ` ${letter}` : ''}: ${said}`;
+    if (!(named && /"[^"]+"/.test(said))) fail(`"${DIMENSIONS}": "${shown}" names no test file and quoted row`);
+    else enumerators.set(letter ?? '', said);
+  }
+  for (const [set, lists] of sets) {
+    const cells = lists.reduce((all, list) => all.flatMap((head) => list.map((value) => [...head, value])), [[]]);
+    if (cells.length > CELL_LIMIT && !enumerators.has(set)) {
+      const name = set ? `set ${set}` : 'the set with no letter';
+      fail(`"${DIMENSIONS}": ${name} is ${cells.length} cells, above ${CELL_LIMIT}: no hand list covers it, so name the test row that walks every cell: Enumerator${set ? ` ${set}` : ''}: <test file> "<row>"`);
+    }
+    if (lists.length < 2 || cells.length > CELL_LIMIT) continue;
+    for (const cell of cells) wanted.set(key(cell), { set, cell, total: cells.length, answered: false });
+  }
+  const named = [];
+  for (const [, said] of body.matchAll(CELL_LINE)) {
+    const parsed = CELL_ANSWER.exec(said);
+    if (!parsed) {
+      fail(`"${DIMENSIONS}": "Cell: ${said}" names no scenario row (S1, S2, ...) and no "n/a: <why>"`);
+      continue;
+    }
+    const [, name, answer, reason] = parsed;
+    const cell = wanted.get(key(name.split(/\s+x\s+/)));
+    if (!cell) {
+      fail(`"${DIMENSIONS}": "Cell: ${name}" names no combination of one set's values: one value per dimension of the set, in the table's order, spelled as its "Values" cell spells them`);
+      continue;
+    }
+    cell.answered = true;
+    if (/^n\/a/i.test(answer)) {
+      if ((reason ?? '').trim().length < MIN_REASON) {
+        fail(`"${DIMENSIONS}": "Cell: ${name}": "n/a" needs a reason of at least ${MIN_REASON} characters: why this combination cannot happen, or changes nothing`);
+      }
+    } else named.push({ name, ids: answer.split(/[\s,;]+/).filter(Boolean) });
+  }
+  const missing = new Map();
+  for (const { set, cell, total, answered } of wanted.values()) {
+    const entry = missing.get(set) ?? { total, lines: [] };
+    if (!answered) entry.lines.push(`Cell: ${cell.join(' x ')}: <S ids, or n/a: why>`);
+    missing.set(set, entry);
+  }
+  for (const [set, { total, lines }] of missing) {
+    if (lines.length === 0) continue;
+    const name = set ? `set ${set}` : 'the set with no letter';
+    fail(`"${DIMENSIONS}": ${name} lacks ${lines.length} of its ${total} cell lines: every combination of its values names the rows that cover it, or says why none does. Add:\n${lines.map((line) => `      ${line}`).join('\n')}`);
+  }
+  return named;
+}
+
+/** Contract C, the links: each scenario id a "Cell:" line names is a row, as each id an AC lists is (checkLinks). */
+function checkCellRows(cells, rowIds, fail) {
+  for (const { name, ids } of cells) {
+    for (const id of ids) if (!rowIds.has(id)) fail(`"${DIMENSIONS}": "Cell: ${name}" names ${id}, which is no row`);
+  }
+}
+
+/**
+ * Contract K, the carrier: a row whose "Carrier" cell reads "none today" promises something no record or field
+ * carries, which is a what-question before the GO, so a point under "Conflicts and unclear points" names the row.
+ * Any other cell is free text (the record or field, or "nothing to carry"): the checker cannot tell a right carrier
+ * from a wrong one, so it holds only that every row has the cell (checkStates) and that "none today" is not left
+ * standing without its point.
+ */
+function checkCarriers(noCarrier, conflicts, fail) {
+  for (const id of noCarrier) {
+    if (!new RegExp(`\\b${id}\\b`).test(conflicts)) {
+      fail(`"${STATES}": ${id}: "Carrier" is "none today", and no point under "${CONFLICTS}" names ${id}: what the row must tell or keep, and the options priced`);
+    }
+  }
 }
 
 /** Contract S, the states half: one row per scenario id, every cell filled; returns the ids of the rows. */
@@ -371,11 +520,17 @@ function checkStates(body, fail) {
     return ids;
   }
   checkShape(STATES, table, STATE_COLUMNS, fail);
+  const todayAt = STATE_COLUMNS.indexOf('Today');
+  const carrierAt = STATE_COLUMNS.indexOf('Carrier');
+  ids.noCarrier = [];
   for (const row of rows) {
-    if (row.some((cell) => !cell)) fail(`"${STATES}": the row "${row.join(' | ')}" has an empty cell`);
+    if (SCENARIO_ID.test(row[0] ?? '') && NO_CARRIER.test((row[carrierAt] ?? '').replace(/`/g, '').trim())) ids.noCarrier.push(row[0]);
+    if (row.some((cell, index) => !cell && index !== todayAt)) fail(`"${STATES}": the row "${row.join(' | ')}" has an empty cell`);
     const id = row[0] ?? '';
     if (!SCENARIO_ID.test(id)) fail(`"${STATES}": "${id}" is no scenario id (S1, S2, ...)`);
     else ids.set(id, (ids.get(id) ?? 0) + 1);
+    // A row short of cells has failed on its shape above; its "Today" cell is judged only where the row has one.
+    if (row.length === STATE_COLUMNS.length) checkToday(id || 'a row', row[todayAt], fail);
   }
   for (const [id, count] of ids) if (count > 1) fail(`"${STATES}": ${id} appears ${count} times`);
   return ids;
@@ -406,19 +561,34 @@ function checkConflicts(body, fail, _note, { stakeholder } = {}) {
   for (const line of resolved) {
     const shown = line.trim();
     const text = line.replace(RESOLVED, '');
+    // Three fields, each its own: a field's text runs from its marker to the next field's marker, or to the decider.
+    // So "Re-read:" never fills an empty "Serves:" and never pads a short answer, wherever it stands after "Answer:".
+    const said = text.replace(decidedBy, '');
+    const marks = ['Answer:', 'Serves:', 'Re-read:']
+      .map((mark) => ({ mark, at: said.search(new RegExp(`\\b${mark}`)) }))
+      .filter(({ at }) => at >= 0)
+      .sort((a, b) => a.at - b.at);
+    const field = (mark) => {
+      const index = marks.findIndex((entry) => entry.mark === mark);
+      return index < 0 ? '' : said.slice(marks[index].at + mark.length, marks[index + 1]?.at).trim();
+    };
     const answerAt = text.search(/\bAnswer:/);
     const servesAt = text.search(/\bServes:/);
     if (answerAt < 0) {
       fail(`"${CONFLICTS}": resolved point without "Answer: <answer>": ${shown}`);
     } else {
       if (!text.slice(0, answerAt).trim()) fail(`"${CONFLICTS}": resolved point without its point before "Answer:": ${shown}`);
-      const end = servesAt > answerAt ? servesAt : undefined;
-      const answer = text.slice(answerAt + 'Answer:'.length, end).replace(decidedBy, '').trim();
-      if (answer.length < MIN_ANSWER) fail(`"${CONFLICTS}": resolved point needs an answer of at least ${MIN_ANSWER} characters after "Answer:": ${shown}`);
+      if (field('Answer:').length < MIN_ANSWER) fail(`"${CONFLICTS}": resolved point needs an answer of at least ${MIN_ANSWER} characters after "Answer:": ${shown}`);
     }
-    const serves = servesAt >= 0 && (answerAt < 0 || servesAt > answerAt) ? text.slice(servesAt + 'Serves:'.length).replace(decidedBy, '').trim() : '';
+    const serves = servesAt >= 0 && (answerAt < 0 || servesAt > answerAt) ? field('Serves:') : '';
     if (!serves) fail(`"${CONFLICTS}": resolved point without "Serves: <the decision or guardrail it reflects, or own judgement>" after its answer: ${shown}`);
     if (!decidedBy.test(line)) fail(`"${CONFLICTS}": resolved point without "(product owner, <date>)", "(${stakeholder ?? DEFAULT_STAKEHOLDER}, <date>)" or "(deciding architect, <date>)" at its end: ${shown}`);
+    // An answer of the stakeholder's (or of the architect standing in for them) can change what an AC or a row
+    // promises, so its point says what the re-read of every AC, row and proving-test name found. The product owner's
+    // own answers change no AC and need none.
+    else if (!PRODUCT_OWNER_TAG.test(line) && !field('Re-read:')) {
+      fail(`"${CONFLICTS}": a point ${who} or a deciding architect decided without "Re-read: <the ACs and rows reworded after the answer, or none reworded>" before its decider: ${shown}`);
+    }
   }
   if (open.length === 0 && resolved.length === 0) {
     const none = /^None\b:?\s*(.*)$/i.exec(body);
@@ -496,6 +666,8 @@ export function checkRefinement(text, options = {}) {
     results[title] = CHECKS[title]?.(body, fail, note, options);
   }
   if (results['Acceptance criteria'] && results[STATES]) checkLinks(results['Acceptance criteria'], results[STATES], fail);
+  if (results[DIMENSIONS] && results[STATES]) checkCellRows(results[DIMENSIONS], results[STATES], fail);
+  if (results[STATES]) checkCarriers(results[STATES].noCarrier ?? [], sections.find((s) => s.title === CONFLICTS)?.body ?? '', fail);
   return { failures, notes };
 }
 
