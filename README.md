@@ -15,7 +15,7 @@ instructions or memory may tune it (another model for a role, a stricter rule), 
 
 | Plugin | Needs |
 | --- | --- |
-| `delivery` | herdr and its `hc` command line for the team's panes; Node.js for the two checkers; a `.claude/delivery.md` in each repository that delivers stories |
+| `delivery` | herdr and its `hc` command line for the team's panes; Node.js for the two checkers and `team-wait.mjs`; a `.claude/delivery.md` in each repository that delivers stories |
 | `reader` | The `claude` command on PATH and bash (Git Bash on Windows). A settings file of your own should set its model, or the CLI's default model runs |
 | `session` | A NeoCortex MCP server, where the handoff and the learnings are stored; PowerShell 7 (`pwsh`) for `Test-Handoff.ps1` |
 
@@ -100,6 +100,12 @@ ones ready to fill. A set above 50 cells names the test row that walks it, `Enum
 after every answer, at any gate, the product owner greps the user story, every cell of both tables and every cell
 line for what the answer changed. A project that kept "no test suites and no probe scripts at gates 1 and 2" in its
 `briefRules` removes that line.
+**Upgrading to delivery 0.12.0:** the product owner waits on the team's panes with one call,
+`node "${CLAUDE_SKILL_DIR}/team-wait.mjs"`, run in the foreground with the Bash tool's `timeout` at 600000, instead of
+its own `hc wait` loop. It comes back within 480 seconds, at once on a pane's news or a message to the product owner,
+and lists each pane it started with its status, its context left and each new `TO <pane>:` message. It needs Node.js
+and `hc` on PATH or at `%LOCALAPPDATA%/Programs/herdr-core/hc.exe`, and it runs only in the product owner's herdr
+terminal. Nothing in a repository's project file changes.
 `plugins/delivery/skills/delivering-a-story/project-file-template.md` describes every field and shows a filled example.
 In a repository without one, the skill stops at the start of a story and offers to write it.
 
@@ -108,7 +114,7 @@ In a repository without one, the skill stops at the start of a story and offers 
 Scripts use Node's standard library only. From the repository root:
 
 ```shell
-node --test --test-concurrency=4 plugins/delivery/skills/delivering-a-story/check-refinement.test.mjs plugins/delivery/skills/delivering-a-story/check-gate.test.mjs tests/no-project-specifics.test.mjs tests/delivery-speed-rules.test.mjs tests/delivery-slim-rules.test.mjs tests/delivery-direct-messages.test.mjs tests/delivery-review-sentences.test.mjs tests/delivery-decision-lookup.test.mjs tests/delivery-gate1-today.test.mjs tests/session-plugin.test.mjs tests/reader.test.mjs
+node --test --test-concurrency=4 plugins/delivery/skills/delivering-a-story/check-refinement.test.mjs plugins/delivery/skills/delivering-a-story/check-gate.test.mjs plugins/delivery/skills/delivering-a-story/team-wait.test.mjs tests/no-project-specifics.test.mjs tests/delivery-speed-rules.test.mjs tests/delivery-slim-rules.test.mjs tests/delivery-direct-messages.test.mjs tests/delivery-review-sentences.test.mjs tests/delivery-decision-lookup.test.mjs tests/delivery-gate1-today.test.mjs tests/session-plugin.test.mjs tests/reader.test.mjs
 claude plugin validate .
 pwsh -NoProfile -Command "Invoke-Pester -Path plugins/session/scripts/Test-Handoff.Tests.ps1"
 ```

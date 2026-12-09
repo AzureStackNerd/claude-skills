@@ -118,8 +118,8 @@ mid-story from teammates to panes: stop the teammates, then start fresh panes th
 Start the Architect, the Developer and the Scrum Master together at the story's start (the Scrum Master runs gate 1's
 checker), and the TestWriter and the Reviewer before their first brief. A small fix with no refinement starts no
 Architect: the Developer and the TestWriter for gates 2 and 3, then the Reviewer and the Scrum Master for gate 4. Run
-each command from the main session, in the repository folder, so the pane is its child and `hc wait --children`
-reports on it:
+each command from the main session, in the repository folder, so the pane is its child and `team-wait.mjs` reports
+on it:
 
 ```shell
 hc run --bg --name architect claude --name Architect --model opus --effort xhigh
@@ -151,8 +151,15 @@ hc run --bg --name scrummaster claude --name ScrumMaster --model sonnet --effort
   round trip between two panes took about 25 seconds, with no relay through the product owner.
 - **What is the product owner's or the stakeholder's goes to `main`**: a pane ends its turn with a `TO main:` block for
   an AC change, a what-point, a question for the stakeholder, and READY, AGREED, DONE or BLOCKED. The product owner
-  waits with `hc wait --children any`, reads those blocks with `hc read <pane>`, and answers there; it does not pass
-  the pair's own messages on. Read a pane before sending it work: a dialog open in it blocks the task.
+  waits with `team-wait.mjs` (below), which shows those blocks, and answers there; it does not pass the pair's own
+  messages on. Read a pane before sending it work: a dialog open in it blocks the task.
+- **The product owner waits with one call, never its own `hc wait` loop:**
+  `node "${CLAUDE_SKILL_DIR}/team-wait.mjs"`, run in the foreground with the Bash tool's `timeout` set to 600000, and
+  never with `run_in_background`. It comes back within 480 seconds: at once when a pane ended its turn, wrote a new
+  `TO <pane>:` message, blocked, hit an error or exited, or when someone messaged you; otherwise at the bound, saying
+  nothing is new. Each return lists every pane you started with its status, its context left and each `TO <pane>:`
+  message written since the previous return, once. Answer what it shows, then call it again. `hc wait --children any`
+  is not a substitute: it returns at once while any other pane sits idle.
 
 A story runs in one session, with a handoff only at its end, never between its gates. That holds for the panes, which
 live for one story, while the product owner's session stays across stories and writes the handoff; the story's lessons
