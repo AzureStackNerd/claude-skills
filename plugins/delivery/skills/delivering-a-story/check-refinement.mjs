@@ -31,7 +31,12 @@
 //   sets) or, in autonomous mode, a deciding architect; an open point is answered by the product owner for a
 //   what-question, by the stakeholder when the answer changes, narrows or drops an AC; a point the stakeholder or a
 //   deciding architect decided also holds "Re-read: <...>", what the re-read of every AC and row found;
-// - the estimate is 1, 2, 3, 5 or 8 points with its basis.
+// - the estimate is 1, 2, 3, 5 or 8 points with its basis;
+// - when the security role is on for the story, a "Threat model" section holds the three labelled lines "Who reaches
+//   what:", "Data at stake:" and "Where secrets sit:", each filled, or one "Touches none: <reason>" line, never both.
+//   The role is on by the refinement's own line "Security role: on" (or off by "Security role: off"), at the margin,
+//   outside code, once; without that line by the project file's "securityRole": true; else it is off, and the section
+//   is not read at all.
 // What stays a judgement: whether "Waits on: none" is true, whether the scenarios are complete, whether the user story
 // is the backlog item's, and whether the user story's want and each AC's criterion are outcomes the user can observe.
 // Exit code 0 = PASS, 1 = FAIL with every failure listed.
@@ -125,7 +130,19 @@ const STAKEHOLDER_NAME = /^\p{L}[\p{L} .'-]*$/u;
 /** The product owner's tag at a resolved point's end: its answers change no AC, so they carry no "Re-read:". */
 const PRODUCT_OWNER_TAG = /\(product owner,\s*\d{4}-\d{2}-\d{2}\)\s*$/i;
 /** Team roles, which never sign as the stakeholder: the proposer or the builder would then decide its own point. */
-const TEAM_ROLES = /\b(?:product owners?|architects?|developers?|builders?|test[ -]?writers?|testers?|reviewers?|scrum[ -]?masters?)\b/i;
+const TEAM_ROLES = /\b(?:product owners?|architects?|developers?|builders?|test[ -]?writers?|testers?|reviewers?|scrum[ -]?masters?|security(?:[ -]?roles?)?)\b/i;
+/** The story's own word on the security role: "Security role: <value>" at the margin; only "on" and "off" are words. */
+const SECURITY_LINE = /^Security role:[ \t]*(.*?)[ \t]*$/gim;
+/**
+ * A line that means to be the story's word but is not at the margin: after blockquote marks, spaces, one list marker
+ * or bold, italic and code-span marks, "Security role" and then a colon. It fails, never reads as on or off; a mention
+ * inside a sentence is no line of its own and is not read.
+ */
+const NEAR_SECURITY_LINE = /^[ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d+[.)])[ \t]+)?[*_`]*Security role[*_`]*[ \t]*:.*$/gim;
+const THREAT_MODEL = 'Threat model';
+/** The three labelled lines of a threat model, each at the margin or after a list marker. */
+const THREAT_PARTS = ['Who reaches what', 'Data at stake', 'Where secrets sit'];
+const TOUCHES_NONE = /^[ \t]*(?:[-*+][ \t]+)?Touches none:[ \t]*(.*?)[ \t]*$/im;
 
 /**
  * Who may resolve a point: the product owner for a what-question, the stakeholder for an AC change, and a deciding
@@ -635,6 +652,8 @@ const CHECKS = {
  * `options.provingTest`, a RegExp, is the project file's rule for a proving test's file; without it the default holds.
  * `options.stakeholder` is the name the stakeholder may sign a resolved point with, beside "stakeholder".
  * `options.requiredDimensions` lists the dimensions, each with its values, that every refinement must answer.
+ * `options.securityRole`, a boolean, is the project file's setting of the security role; the refinement's own
+ * "Security role: on|off" line wins over it.
  */
 export function checkRefinement(text, options = {}) {
   const failures = [];
@@ -668,14 +687,76 @@ export function checkRefinement(text, options = {}) {
   if (results['Acceptance criteria'] && results[STATES]) checkLinks(results['Acceptance criteria'], results[STATES], fail);
   if (results[DIMENSIONS] && results[STATES]) checkCellRows(results[DIMENSIONS], results[STATES], fail);
   if (results[STATES]) checkCarriers(results[STATES].noCarrier ?? [], sections.find((s) => s.title === CONFLICTS)?.body ?? '', fail);
+  if (securityRoleOn(shown, options.securityRole, fail)) checkThreatModel(sections, fail);
   return { failures, notes };
 }
 
 /**
- * The project file's options, from `.claude/delivery.md` in `root`: `provingTest` (a RegExp), `stakeholder` (a name)
- * and `requiredDimensions` (a list of `{ name, values }`) for each key it sets, `{}` when the file or every key is absent
- * (the defaults hold), or `{ error }` in one line when the file cannot be read, its "provingTest" is no regular
- * expression, its "stakeholder" is no name or its "requiredDimensions" has the wrong shape.
+ * Whether the security role is on for this refinement: its own "Security role: on|off" line wins, in any case, read
+ * from the visible text (a fenced line is no setting); without it the project file's boolean; else off. A second line,
+ * even an identical one, or a value other than on or off fails; the first line that holds on or off still decides.
+ * A near-miss line (a list item, indented, in bold) fails too, naming the form that counts, and decides nothing.
+ */
+function securityRoleOn(shown, projectSetting, fail) {
+  for (const [near] of shown.matchAll(NEAR_SECURITY_LINE)) {
+    if (!/^Security role:/i.test(near)) fail(`"Security role:" counts only as a line of its own at the margin, "Security role: on" or "Security role: off": ${near.trim()}`);
+  }
+  const lines = [...shown.matchAll(SECURITY_LINE)];
+  if (lines.length > 1) fail(`"Security role:" appears ${lines.length} times; a story says it once, "on" or "off"`);
+  for (const [line, value] of lines) {
+    if (!/^(?:on|off)$/i.test(value)) fail(`"Security role:" must be "on" or "off": ${line.trim()}`);
+  }
+  const word = lines.map(([, value]) => value.toLowerCase()).find((value) => value === 'on' || value === 'off');
+  if (word) return word === 'on';
+  return projectSetting === true;
+}
+
+/**
+ * The threat model of a story with the security role on: one "Threat model" section, in exactly one of two forms --
+ * the three labelled lines, each filled, or one "Touches none: <reason>" line whose reason has at least MIN_REASON
+ * characters.
+ */
+function checkThreatModel(sections, fail) {
+  const found = sections.filter((s) => s.title === THREAT_MODEL);
+  const why = 'the security role is on for this story';
+  if (found.length === 0) {
+    fail(`"${THREAT_MODEL}" is missing: ${why}, so the refinement holds "Who reaches what:", "Data at stake:" and "Where secrets sit:", or "Touches none: <reason>"`);
+    return;
+  }
+  if (found.length > 1) fail(`"${THREAT_MODEL}" appears ${found.length} times`);
+  const { body } = found[0];
+  if (!body) {
+    fail(`"${THREAT_MODEL}" is empty: ${why}`);
+    return;
+  }
+  const placeholder = placeholderIn(body);
+  if (placeholder) fail(`"${THREAT_MODEL}" still holds template text: ${placeholder}`);
+  const parts = THREAT_PARTS.map((label) => ({
+    label,
+    match: new RegExp(`^[ \\t]*(?:[-*+][ \\t]+)?${label}:[ \\t]*(.*?)[ \\t]*$`, 'im').exec(body),
+  }));
+  const none = TOUCHES_NONE.exec(body);
+  const given = parts.filter((p) => p.match);
+  if (none && given.length > 0) {
+    fail(`"${THREAT_MODEL}" holds both forms: the labelled lines or "Touches none: <reason>", never both`);
+  } else if (none) {
+    if (none[1].length < MIN_REASON) fail(`"${THREAT_MODEL}": "Touches none:" needs a reason of at least ${MIN_REASON} characters: ${none[0].trim()}`);
+  } else if (given.length === 0) {
+    fail(`"${THREAT_MODEL}" holds neither form: "Who reaches what:", "Data at stake:" and "Where secrets sit:", or "Touches none: <reason>"`);
+  } else {
+    for (const { label, match } of parts) {
+      if (!match) fail(`"${THREAT_MODEL}" lacks "${label}:"`);
+      else if (!match[1]) fail(`"${THREAT_MODEL}": "${label}:" is empty`);
+    }
+  }
+}
+
+/**
+ * The project file's options, from `.claude/delivery.md` in `root`: `provingTest` (a RegExp), `stakeholder` (a name),
+ * `requiredDimensions` (a list of `{ name, values }`) and `securityRole` (a boolean) for each key it sets, `{}` when the
+ * file or every key is absent (the defaults hold), or `{ error }` in one line when the file cannot be read, its
+ * "provingTest" is no regular expression, its "stakeholder" is no name, its "requiredDimensions" has the wrong shape
+ * or its "securityRole" is no boolean.
  */
 export function projectOptions(root) {
   const path = join(root, PROJECT_FILE);
@@ -703,6 +784,10 @@ export function projectOptions(root) {
     const { required, error: wrong } = requiredDimensionsOf(config.requiredDimensions);
     if (wrong) return { error: `${path}: "requiredDimensions" ${wrong}` };
     options.requiredDimensions = required;
+  }
+  if ('securityRole' in config) {
+    if (typeof config.securityRole !== 'boolean') return { error: `${path}: "securityRole" must be true or false` };
+    options.securityRole = config.securityRole;
   }
   return options;
 }

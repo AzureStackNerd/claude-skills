@@ -1,6 +1,6 @@
 ---
 name: delivering-a-story
-description: Use when refining, designing, building or reviewing a backlog story or bug with the Scrum team (Architect, Developer, TestWriter, Reviewer, Scrum Master) as herdr panes, before writing any brief for them, and whenever the Developer (the builder) hits an acceptance criterion it cannot meet as written. For a spike (a question answered by a written finding, no product code) load it too, and follow only its section "A spike": time-boxed, run by the product owner with one-shot subagents, no refinement, no gates and no panes
+description: Use when refining, designing, building or reviewing a backlog story or bug with the Scrum team (Architect, Developer, TestWriter, Reviewer, Scrum Master, and an optional security role) as herdr panes, before writing any brief for them, and whenever the Developer (the builder) hits an acceptance criterion it cannot meet as written. For a spike (a question answered by a written finding, no product code) load it too, and follow only its section "A spike": time-boxed, run by the product owner with one-shot subagents, no refinement, no gates and no panes
 ---
 
 # Delivering a story
@@ -53,6 +53,12 @@ brief carries; and what makes a story done there.
   Developer settle each choice as a How line, never one of them alone. The TestWriter writes and proves the test per
   changed site. The Reviewer stays out of gates 2 and 3 and is only informed of the How lines: its review is the
   independent read.
+- **Security (optional)**: a sixth pane, only when the security role is on for the story (see "Starting the panes").
+  It is consulted on the ACs and sends the Architect the threat model at gate 1; it agrees, beside the Architect and
+  the Developer, every gate-2 or gate-3 choice that touches identity, authorisation, data at rest or in transit, or
+  secrets, so none of the three settles such a choice alone; and its security review at gate 4 must approve as the
+  Reviewer's must. It decides no what and signs no point: a disagreement with the pair goes to the stakeholder as a
+  point. It writes no file.
 - **Scrum Master**: facilitates and decides no content. It runs `check-refinement.mjs` and `check-gate.mjs`, keeps the
   four gates and the Definition of Done (gate 4's "Passes when", a test seen red and the docs named for every changed
   site), compares the site-to-test table with `git diff`, and reports each gate's status to the product owner (brief 6).
@@ -63,21 +69,25 @@ brief carries; and what makes a story done there.
   what. There is no refiner role (refinement is the team's activity) and, outside autonomous mode, no separate deciding
   architect.
 
-RASCI (R responsible, A accountable, S support, C consulted, I informed; "Tester" is the TestWriter):
+RASCI (R responsible, A accountable, S support, C consulted, I informed; "Tester" is the TestWriter; "Sec" is the
+security role, only when it is on, and its cells say nothing when it is off):
 
-| Activity | PO (main) | Stakeholder | Architect | Developer | Tester | Reviewer | SM |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Backlog order: what and when | A/R | C | I | I | I | I | S |
-| User story, value, ACs | A/R | C | C | C | C | I | S |
-| Change to an AC | R | A | C | C | C | I | I |
-| Scenarios, dimensions, estimate | C | I | R | R | S | I | S |
-| Open points: what | A/R | C | C | C | C | I | I |
-| Open points: how (design) | I | - | A/R | R | C | I | I |
-| Build | I | - | S | A/R | C | I | I |
-| Tests per changed site | I | - | C | S | A/R | I | I |
-| Review against ACs and DoD | I | I | C | C | C | A/R | S |
-| Process, gates, DoD kept | I | I | I | I | I | I | A/R |
-| GO to build, release | R | A | I | I | I | I | S |
+| Activity | PO (main) | Stakeholder | Architect | Developer | Tester | Reviewer | SM | Sec |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Backlog order: what and when | A/R | C | I | I | I | I | S | - |
+| User story, value, ACs | A/R | C | C | C | C | I | S | C |
+| Change to an AC | R | A | C | C | C | I | I | C |
+| Scenarios, dimensions, estimate | C | I | R | R | S | I | S | C |
+| Threat model | I | I | R | C | I | I | S | A/R |
+| Open points: what | A/R | C | C | C | C | I | I | C |
+| Open points: how (design) | I | - | A/R | R | C | I | I | I |
+| A security choice (how) | I | - | A/R | R | C | I | S | R |
+| Build | I | - | S | A/R | C | I | I | I |
+| Tests per changed site | I | - | C | S | A/R | I | I | I |
+| Review against ACs and DoD | I | I | C | C | C | A/R | S | I |
+| Security review | I | I | C | C | C | I | S | A/R |
+| Process, gates, DoD kept | I | I | I | I | I | I | A/R | I |
+| GO to build, release | R | A | I | I | I | I | S | I |
 
 A resolved point in a refinement ends with its decider: `(product owner, <date>)` for a what-point,
 `(stakeholder, <date>)` or `(<the project file's stakeholder name>, <date>)` for one whose answer changes, narrows or
@@ -107,7 +117,8 @@ mid-story from teammates to panes: stop the teammates, then start fresh panes th
 **Prerequisites:** herdr and its `hc` command line, and Claude Code in each pane.
 
 - **The panes are the roles:** the product owner is the main session, and `architect`, `developer`, `tester`,
-  `reviewer` and `scrummaster` are panes it starts as its children (launch commands below), each launched
+  `reviewer` and `scrummaster` (and `security`, when the security role is on) are panes it starts as its children
+  (launch commands below), each launched
   with the repository as its working folder. They are fresh per story: started when the story starts, and closed in
   step 7 once it is done, merged and pushed; only the product owner's session stays across stories.
 - **Settle where the work lives before the first pane starts**: a branch in the stakeholder's working copy, or a
@@ -117,9 +128,10 @@ mid-story from teammates to panes: stop the teammates, then start fresh panes th
 
 Start the Architect, the Developer and the Scrum Master together at the story's start (the Scrum Master runs gate 1's
 checker), and the TestWriter and the Reviewer before their first brief. A small fix with no refinement starts no
-Architect: the Developer and the TestWriter for gates 2 and 3, then the Reviewer and the Scrum Master for gate 4. Run
-each command from the main session, in the repository folder, so the pane is its child and `team-wait.mjs` reports
-on it:
+Architect: the Developer and the TestWriter for gates 2 and 3, then the Reviewer and the Scrum Master for gate 4, and,
+when the security role is on and the fix touches identity, authorisation, data protection or secrets, the security
+pane for gates 2 and 4. Run each command from the main session, in the repository folder, so the pane is its child
+and `team-wait.mjs` reports on it:
 
 ```shell
 hc run --bg --name architect claude --name Architect --model opus --effort xhigh
@@ -127,6 +139,22 @@ hc run --bg --name developer claude --name Developer --model opus --effort mediu
 hc run --bg --name tester claude --name TestWriter --model opus --effort medium
 hc run --bg --name reviewer claude --name Reviewer --model opus --effort high
 hc run --bg --name scrummaster claude --name ScrumMaster --model sonnet --effort medium
+```
+
+**The security role is off unless one of these turns it on, and the story's word wins:**
+
+1. The story's word: a line `Security role: on` or `Security role: off` in the backlog item's description, put
+   there by the product owner when it files or refines the story, or on the stakeholder's word. At the story's start
+   the product owner reads that line and writes it into the common brief; the refinement records it. The product
+   owner never infers the word from what the story touches: a login story without the line follows 2 and 3.
+2. Else the project file: `"securityRole": true` in its json block.
+3. Else it is off: a project file without `"securityRole"`, or with `false`, starts no security pane.
+
+Start the security pane only when it is on for this story, together with the Architect, the Developer and the Scrum
+Master:
+
+```shell
+hc run --bg --name security claude --name Security --model opus --effort high
 ```
 
 - **These are the defaults.** When the user's own instructions or memory give a different launch command for a role
@@ -169,10 +197,10 @@ are saved in the Scrum Master's retrospective before the panes close (step 7).
 
 | Gate | Who | Artifact | Passes when |
 | --- | --- | --- | --- |
-| 1. Refinement: what and why | the Architect writes it and the Developer sizes it; the product owner judges it and answers its what-points; the stakeholder answers a point that changes an AC | the refinement file, from `refinement-template.md`, in the project file's refinements path | the Scrum Master runs `node "${CLAUDE_SKILL_DIR}/check-refinement.mjs" <file>` and it prints PASS |
-| 2. Design: how | the Architect and the Developer (the pair); the TestWriter consulted | the "How" section of the refinement: one line per choice both agreed | the Developer says READY and the Architect AGREED; no How line changes an AC |
+| 1. Refinement: what and why | the Architect writes it and the Developer sizes it; the product owner judges it and answers its what-points; the stakeholder answers a point that changes an AC; when the security role is on, it sends the Architect the threat model and is consulted on the ACs | the refinement file, from `refinement-template.md`, in the project file's refinements path | the Scrum Master runs `node "${CLAUDE_SKILL_DIR}/check-refinement.mjs" <file>` and it prints PASS |
+| 2. Design: how | the Architect and the Developer (the pair); the TestWriter consulted | the "How" section of the refinement: one line per choice both agreed; when the security role is on, a choice that touches identity, authorisation, data or secrets is agreed by the security role too and its line ends `(architect, developer and security, <date>)` | the Developer says READY and the Architect AGREED; when the security role is on, it says AGREED too, naming the How lines it signed, and every choice that touches identity, authorisation, data or secrets carries its signature; no How line changes an AC |
 | 3. Build | the Developer builds, the TestWriter writes the test per changed site, the Architect stays reachable | code, tests, `<refinement>.gate3.md`, `<refinement>.gate3-tests.md`, and How lines added when the pair changes a choice | no AC is met "differently"; every problem was settled with the Architect, or, when it touches an AC, by the stakeholder |
-| 4. Done | the Reviewer, independent; the Scrum Master checks the gate | the AC table and the site-to-test table | every AC is met in both AC tables, every changed hunk has a site row, the code matches every How line, and the Reviewer says APPROVE |
+| 4. Done | the Reviewer, independent; the Scrum Master checks the gate | the AC table and the site-to-test table | every AC is met in both AC tables, every changed hunk has a site row, the code matches every How line, and the Reviewer says APPROVE, and, when the security role is on, its security review says APPROVE too |
 
 The stakeholder gives the GO to build after gate 1, asked by the product owner with the estimate and the user value
 from the refinement; a "no value cut exists" is named in that GO question. The estimate is the team's count: the
@@ -268,8 +296,8 @@ Stories run one at a time, each finished before the next starts; its size sets t
 
 | Size | Gate 1 | Gates 2 and 3 | After the build |
 | --- | --- | --- | --- |
-| Small fix or debt item, no AC of its own | no refinement; the stop rule still holds | the Developer and the TestWriter | one review; a re-review only for a defect with an effect |
-| Bug of 1 to 3 points | one short run that edits no file of the repository (the Developer's run list runs on a copy under the scratch path, where a save or an update may write): the Architect looks up the design decision behind the behaviour and puts it to the product owner as an open point (brief 1a), then writes the cause as the user sees it and a row per scenario, the Developer sizes it; the product owner answers an open what-point, the stakeholder one that changes an AC, each as one line with its strongest case against | the pair and the TestWriter | one review, one fix round, a re-review of the fix only |
+| Small fix or debt item, no AC of its own | no refinement; the stop rule still holds; the security role's word, when given, sits in the common brief | the Developer and the TestWriter, and the security role when it is on and the fix touches identity, authorisation, data protection or secrets | one review, and a security review when that role took part; a re-review only for a defect with an effect |
+| Bug of 1 to 3 points | one short run that edits no file of the repository (the Developer's run list runs on a copy under the scratch path, where a save or an update may write): the Architect looks up the design decision behind the behaviour and puts it to the product owner as an open point (brief 1a), then writes the cause as the user sees it and a row per scenario, the Developer sizes it; the product owner answers an open what-point, the stakeholder one that changes an AC, each as one line with its strongest case against; when the security role is on, the bug's refinement holds its line and threat model like a story's | the pair and the TestWriter, and the security role when it is on | one review (and the security review when that role is on), one fix round, a re-review of the fix only |
 | Story, any size | the refinement by the Architect with the Developer sizing it (briefs 1a and 1b), then the product owner's own step (`briefs.md` section 3) | the pair and the TestWriter | as above |
 | Spike: a question answered by a written finding, no product code | none: the backlog item's ACs are its brief | no gates and no panes (see "A spike" below) | one independent reviewer, one fix round, a re-review of the fixes only |
 
@@ -293,8 +321,12 @@ the estimate of the GO can still move there.
 
 0. **Read the project file and its adapter** (above). Without `.claude/delivery.md`, stop and offer to write one.
    Then write the story's **common brief** and one short **role brief** per pane (`briefs.md`, "The brief files"),
-   naming in the Architect's brief every what-point you already know of, so gate 1 prices it in its one run.
-1. **Refine.** Brief the Architect with brief 1a and the Developer with brief 1b, and have the Scrum Master run the
+   naming in the Architect's brief every what-point you already know of, so gate 1 prices it in its one run. Read the
+   backlog item's `Security role: on` or `Security role: off` line, before any pane starts: the word, else the project
+   file's `"securityRole"`, else off, decides whether the security pane starts ("Starting the panes"). Write it into
+   the common brief; the Architect copies it into the refinement as told. Never infer it from what the story touches.
+1. **Refine.** Brief the Architect with brief 1a and the Developer with brief 1b, the security pane, when the role is
+   on, with the gate-1 part of brief 7, and have the Scrum Master run the
    checker on what comes back (brief 6). A structural FAIL goes back to the Architect with the checker's output, never
    to the stakeholder. NO VALUE ALONE is no structural FAIL: propose the smallest combination of stories that delivers
    value to the stakeholder, with its estimate, and refine the combination. Cut a story by what the user gets (a
@@ -312,7 +344,8 @@ the estimate of the GO can still move there.
    at 11:47, the decider rewrote two rows at 11:49, and both worked from the old text). Shut down every earlier agent
    of this story that does not carry on (see `briefs.md`, "Every agent, whichever gate").
 4. **Design.** After the GO, give the Architect brief 2a and the Developer brief 2b: the same two as at gate 1 when
-   they still run, else fresh ones that read the refinement. Give the Developer and the TestWriter the test files that
+   they still run, else fresh ones that read the refinement; when the security role is on, give the security pane the
+   gate-2 part of brief 7. Give the Developer and the TestWriter the test files that
    import each module the change may touch (grep the tests for its importers). Each opens by telling `main` it is
    ready; send it work only after that line. The pair designs without you, messaging each other directly; a point that would
    change an AC comes to you and goes to the stakeholder, one question each, and their answer goes back to both
@@ -344,7 +377,9 @@ the estimate of the GO can still move there.
    a row goes back to the Developer and the TestWriter, never left for the reviewer to find. It runs the whole suite
    once more, at the gate, in a detached worktree of the commit.
 7. **Review.** Brief an independent Reviewer with brief 5, never the architect of the pair: the refinement's AC table
-   and its How lines, never the Developer's trade-offs as constraints. The Scrum Master compares both AC tables line
+   and its How lines, never the Developer's trade-offs as constraints. When the security role is on, brief the security
+   pane with the gate-4 part of brief 7 beside it: its review approves or asks for changes as the Reviewer's does, and
+   it is among the panes that send their lessons. The Scrum Master compares both AC tables line
    by line before you report. A fix round goes to the same pair and TestWriter. After the last review, close the
    panes, once the story is done (by the project file's done rule, when it has one), merged and pushed, after a
    retrospective: ask each pane for its lessons in two or three lines (corrections it got, mistakes it made, what it
@@ -364,8 +399,8 @@ and a design document it named 133.6k. Eight agents reading the whole refinement
   names the findings and the rows they touch, and says "read only those rows".
 - **One reader per question.** The gate-2 pair, the Reviewer and the product owner each read the refinement once for
   their own gate; the TestWriter reads the ACs, the scenario rows and the How lines before the build and only the rows
-  its sites serve after it, and the Scrum Master reads it not at all, since
-  its checks are scripts and a diff. A second agent that re-reads the refinement to check the first — a line check
+  its sites serve after it, and the Scrum Master reads only the How lines' signers, when the security role is on, and
+  otherwise not at all, since its checks are scripts and a diff. A second agent that re-reads the refinement to check the first — a line check
   beside a review, say — is usually the cheaper one to drop: the pair already checks its own lines, and the Reviewer
   is the independent read.
 - **The gate files replace the message, not the file.** `gate3.md` and `gate3-tests.md` are read by a replacement
@@ -382,6 +417,9 @@ and a design document it named 133.6k. Eight agents reading the whole refinement
 | What you see | What it means |
 | --- | --- |
 | A code comment explains why an AC does not hold at some moment, place or case | An unmet AC decided by the Developer: BLOCKED |
+| With the security role on, a How line on identity, authorisation, data or secrets carries only the pair's signature | A security choice settled without the role: the security pane reads it and signs it, or the disagreement goes to the stakeholder |
+| With the security role on, the story is called done while the security review says CHANGES or has said nothing | A security finding passed over: the story is not done until both the Reviewer and the security role approve |
+| The security role signs a point, or ticks one under another's tag | The role deciding a what: it is consulted, and the product owner or the stakeholder decides, as for the Architect |
 | "A plan finding (or a performance, or a constraint) justifies leaving AC n out" | A conflict between two requirements is a what-point: the product owner decides it, recorded in the refinement; if the answer narrows the AC, the stakeholder does |
 | The Architect marks its own open point `- [x]`, or a resolved point ends with a Developer's role | Nobody decided it: the product owner answers it, or the stakeholder when it changes an AC; the checker fails any other decider |
 | The product owner settles a design question, or answers a message meant for the pair | What and how mixed: a design question goes to the pair, who settle it between them |

@@ -1,7 +1,10 @@
 # Refinement: #{id} {title}
 
-<!-- Every "## " section below is required, except "Notes for gate 2" and "How"; check-refinement.mjs fails the file
-when a required one is missing or empty. A refinement holds what and why; how is decided at gate 2. -->
+<!-- Every "## " section below is required, except "Threat model", "Notes for gate 2" and "How"; check-refinement.mjs
+fails the file when a required one is missing or empty. A refinement holds what and why; how is decided at gate 2.
+The security role: when the product owner's brief gives the story's word on it, write that word as a line of its own
+here, at the margin, under the title: "Security role: on" or "Security role: off". It wins over the project file's
+"securityRole"; without it the project file decides, and without that the role is off. -->
 
 ## User value
 
@@ -24,6 +27,18 @@ fails. A story with no value alone is combined with the ones that make it valuab
 (the Architect returns NO VALUE ALONE instead of this file). Only when no value
 cut exists (the combination is too big and cuts only by layer) write
 "no: no value cut exists; {why}" and name what it waits on. -->
+
+## Threat model
+
+Who reaches what: {who reaches which part of the product, and through which entry point}
+Data at stake: {which data the story reads, writes or moves, at rest and in transit}
+Where secrets sit: {where a key, token or password would sit, or that none is involved}
+
+<!-- Only when the security role is on for the story; delete this section when it is off. The security role sends it
+and the Architect writes it, before the GO. check-refinement.mjs then fails the file without this section, or when it
+holds neither form: the three labelled lines, each filled, or, for a story that touches none of identity,
+authorisation, data protection or secrets, the one line "Touches none: {why, in at least 20 characters}" in their
+place, never both. With the role off the section is not read. -->
 
 ## Acceptance criteria
 
@@ -126,4 +141,6 @@ is no open point. Leave the section out when there are none. -->
 ## How
 
 <!-- Written at gate 2 by the Developer, one line per choice the Architect and the Developer settled:
-"- <choice>: <why> (architect and developer, YYYY-MM-DD)". Empty until then. -->
+"- <choice>: <why> (architect and developer, YYYY-MM-DD)". When the security role is on, a choice that touches
+identity, authorisation, data at rest or in transit, or secrets is settled by the security role too, and its line
+ends "(architect, developer and security, YYYY-MM-DD)". Empty until then. -->

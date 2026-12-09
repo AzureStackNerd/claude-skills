@@ -4,7 +4,7 @@ AzureStackNerd's Claude Code plugins, as the marketplace `azurestacknerd-skills`
 
 | Plugin | What it gives |
 | --- | --- |
-| `delivery` | The skill `delivery:delivering-a-story`: refine, design, build and review a backlog story with a Scrum team (Architect, Developer, TestWriter, Reviewer, Scrum Master) as herdr panes, in any repository that has a `.claude/delivery.md` |
+| `delivery` | The skill `delivery:delivering-a-story`: refine, design, build and review a backlog story with a Scrum team (Architect, Developer, TestWriter, Reviewer, Scrum Master, and an optional security role) as herdr panes, in any repository that has a `.claude/delivery.md` |
 | `reader` | The command `read-ask` and its skill: a cheaper, read-only model answers a reconnaissance question (where is X, what calls Y, what does this doc say), so only its short answer enters your context. Haiku by default; your own settings file or model through `READER_SETTINGS` / `READER_MODEL` |
 | `session` | The commands `/session:handoff` (write the NeoCortex handoff memory and check it with the bundled `scripts/Test-Handoff.ps1`, which needs PowerShell 7) and `/session:endsession` (persist durable learnings to NeoCortex). They replace the per-pc copies in `~/.claude/commands/`; delete those on each pc once the plugin is installed |
 
@@ -106,6 +106,12 @@ its own `hc wait` loop. It comes back within 480 seconds, at once on a pane's ne
 and lists each pane it started with its status, its context left and each new `TO <pane>:` message. It needs Node.js
 and `hc` on PATH or at `%LOCALAPPDATA%/Programs/herdr-core/hc.exe`, and it runs only in the product owner's herdr
 terminal. Nothing in a repository's project file changes.
+**Upgrading to delivery 0.13.0:** an optional security role joins the team as a sixth pane, `security`, for a story
+whose backlog item carries the line `Security role: on`, or in a project whose project file sets
+`"securityRole": true` (a `Security role: off` line turns it off for one story). With it on, the refinement holds a
+"Threat model" section that `check-refinement.mjs` requires; a security choice at gate 2 carries the role's signature
+beside the pair's; and the story is done only when the security review approves beside the Reviewer. With it off, or
+in a project that never sets it, nothing changes. An older plugin ignores `"securityRole"` without a word.
 `plugins/delivery/skills/delivering-a-story/project-file-template.md` describes every field and shows a filled example.
 In a repository without one, the skill stops at the start of a story and offers to write it.
 
@@ -125,4 +131,4 @@ The Pester tests of `Test-Handoff.ps1` pass on Pester 5.7.1. On one Mac, Pester 
 
 `tests/no-project-specifics.test.mjs` fails when a skill file names a project, its folders or tools; when any plugin
 file cites a memory id or names a person, a personal folder or a private rule set; and when `SKILL.md` lacks the
-launch command of any of the five panes.
+launch command of any of the six panes (the five and the optional `security`).

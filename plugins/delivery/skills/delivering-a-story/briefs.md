@@ -25,6 +25,7 @@ ACs, rows and design sections a gate needs (SKILL.md, "Cost").
 | 4a, 4b | the Developer builds; the TestWriter writes and proves the test per changed site | gate 3 |
 | 5 | the Reviewer, independent | gate 4 |
 | 6 | the Scrum Master runs the checks and reports each gate's status, then leads the retrospective | every gate, story's end |
+| 7 | the security pane, only when the security role is on: the threat model, its agreement on security choices, the security review | gates 1, 2 and 4 |
 
 ## The brief files
 
@@ -37,7 +38,8 @@ cost the hours. The product owner writes, in the story's scratch path:
   and that the panes never write anywhere else); the time box with a target time per gate; the project file's brief
   rules; the message rules below (`hc send` to the other pane, in single quotes, starting with `FROM <pane>:`; a
   `TO main:` for what is main's; an AC change is never decided between panes; one message per settled point; end your
-  turn only to wait for an answer you need, never wait, sleep or poll); and what not to read.
+  turn only to wait for an answer you need, never wait, sleep or poll); the story's `Security role: on` or
+  `Security role: off` line, when its backlog item gives one (SKILL.md, "Starting the panes"); and what not to read.
 - **One role brief of about fifteen lines per pane, per gate**: it points at the common brief and at its own section of
   this file only, never at SKILL.md, and names the ACs, rows and files its work touches. The gate-1 and gate-2
   briefs, and a deciding architect's, say what the pane may run: **a run is named by a scenario row, or it is not
@@ -55,7 +57,7 @@ cost the hours. The product owner writes, in the story's scratch path:
 ## Every agent, whichever gate
 
 - **How a message travels.** You are a herdr pane: send a message to another pane yourself, with
-  `hc send <pane> '<text>'` in the foreground (`architect`, `developer`, `tester`, `reviewer`, `scrummaster`; on Windows
+  `hc send <pane> '<text>'` in the foreground (`architect`, `developer`, `tester`, `reviewer`, `scrummaster`, and `security` when the security role is on; on Windows
   `hc` may sit at `%LOCALAPPDATA%/Programs/herdr-core/hc.exe`). End your turn after it only when you need its answer
   before you can go on: the answer arrives as your next turn. A message that needs no answer (your sites sent to the
   TestWriter, a site you edited) is sent and you go on working. Start it with `FROM <your pane>:`. Put the text in single quotes, because backticks inside double quotes run as a
@@ -253,7 +255,9 @@ cost the hours. The product owner writes, in the story's scratch path:
 - Neither of you changes, narrows or drops an AC: send such a point to `main` with the options and your
   recommendation, and wait for the stakeholder's answer.
 - When every choice is settled and written as a How line by the Developer, send `main` AGREED with the How lines you
-  agreed to. Then stay: during the build the Developer brings you its problems, and you settle them the same way.
+  agreed to. When the security role is on, a choice that touches identity, authorisation, data at rest or in transit,
+  or secrets is settled by the three of you, never by the pair alone: its line ends `(architect, developer and security, <date>)`, and a
+  disagreement with the security pane goes to `main` as a point (brief 7). Then stay: during the build the Developer brings you its problems, and you settle them the same way.
 - One reply per point: send your answer to the Developer's proposal, then wait for its next message. Do not post a
   stream of follow-ups while it is still answering the previous one; each message that lands after it has answered
   costs a reconciliation round. A defect you already reported is not re-reported while the fix is in flight.
@@ -274,7 +278,8 @@ cost the hours. The product owner writes, in the story's scratch path:
   TestWriter where a choice is hard to test.
 - Neither of you changes, narrows or drops an AC: send such a point to `main` with the options, and wait.
 - You alone write the "How" section of the refinement: one line per settled choice, `- <choice>: <why> (architect and
-  developer, <YYYY-MM-DD>)`. Two kinds are always among them when they apply: the name and inputs of each new entry
+  developer, <YYYY-MM-DD>)`; when the security role is on, a choice that touches identity, authorisation, data at
+  rest or in transit, or secrets is also agreed by the security pane, and its line ends `(architect, developer and security, <date>)`. Two kinds are always among them when they apply: the name and inputs of each new entry
   point the user will call, so the TestWriter can write its rows before the build; and, when an AC depends on what
   Claude does with a skill's or a tool's text, a line pointing to `<refinement>.candidate.md` beside the refinement,
   which holds the exact candidate text of the riskiest path, for the live smoke. Then send `main` READY with the How
@@ -363,7 +368,9 @@ own point.
   `<refinement>.gate3-tests.md`; you check that every row of your site list has its row there, and settle a site it
   cannot prove with it.
 - **A problem goes to the Architect.** When the code, a How line or a row does not hold as planned, message the
-  Architect, settle it together, and record a changed choice as a How line. Do not explain an unmet AC in a code
+  Architect, settle it together, and record a changed choice as a How line. When the security role is on and the
+  changed choice touches identity, authorisation, data or secrets, the security pane agrees it too, and its line ends
+  `(architect, developer and security, <date>)`. Do not explain an unmet AC in a code
   comment.
 - **Stop rule.** If an AC cannot be met as written: stop at once and send `main` BLOCKED with the AC, what conflicts,
   and the options you and the Architect see. Do not meet the AC "differently".
@@ -468,7 +475,11 @@ own point.
 - You facilitate: you run the checks and report each gate's status to `main`. You decide no content: you edit no
   refinement, code or test, choose no fix, answer no point, and never say how to fix. A failure goes back with the
   check's own lines to whoever owns the failing part.
-- Read no refinement prose: your checks are scripts, the gate files and a diff.
+- Read no refinement prose: your checks are scripts, the gate files and a diff. One exception, when the security
+  role is on: read the How lines' signers. A line whose choice touches identity, authorisation, data or secrets ends
+  `(architect, developer and security, <date>)`; a line that should and does not goes back to the pair before READY
+  and AGREED stand, and so does such a line changed at gate 3. Whether a choice touches these is the security pane's
+  read, which names the lines it signed in its AGREED; you compare its list with the tags.
 - **Watch the messages between panes**, at every gate and whenever `main` asks: read each pane with
   `hc read <pane> --lines 80`. When a message breaks the process (a pane changes, narrows or drops an AC on its own;
   two panes write one file; a stream of follow-ups instead of one message per point; a message that should have gone
@@ -501,6 +512,8 @@ own point.
   name exists, by its title. A row whose "Proved on"
   hash differs from the `git hash-object` of its file now, or reads `unproved`, is not proved: its site changed after
   its proof, and it goes back to the TestWriter.
+- Gate 4, when the security role is on: the story is done only when the Reviewer and the security role both approve.
+  A CHANGES from either, or no verdict from the security pane, holds the gate; report which.
 - Gate 4: compare the Developer's AC table with the Reviewer's, line by line, and name each AC where the Met columns
   differ.
 - Retrospective, at the story's end, before the panes close: `main` tells you the panes whose lessons to expect, and
@@ -511,3 +524,40 @@ own point.
   memories, and report to `main` each memory you saved, by id and title. Without an endsession skill, write the
   lessons to `<refinement>.retro.md` beside the refinement and report its path.
 - Return: one line per gate, PASS or FAIL, the command run, the failing lines verbatim, and whose each one is.
+
+## 7. Security (optional role)
+
+Only when the security role is on for the story (SKILL.md, "Starting the panes"). You are the pane `security`. You
+judge the story's design and its diff for identity, authorisation, data protection (at rest and in transit) and
+secrets. You decide no what and sign no point: a concern with an AC goes to the Architect as an open point, and the
+product owner or the stakeholder decides it. You write no file: what you write goes to the Architect, or to `main` and
+the Scrum Master. Your text names no product, cloud or person; a project's own instructions may add a baseline.
+
+**Gate 1, the threat model.** Read the backlog item, the ACs and the code each AC touches. Send the Architect the
+refinement's "Threat model" section, which it writes as you sent it:
+
+- `Who reaches what:` who reaches which part of the product, through which entry point, and what stops anyone else;
+- `Data at stake:` which data the story reads, writes or moves, at rest and in transit;
+- `Where secrets sit:` where a key, token or password would sit, or that none is involved;
+- or, for a story that touches none of identity, authorisation, data protection or secrets, the one line
+  `Touches none: <why>`, with a reason of at least 20 characters, in their place.
+
+Walk the six STRIDE prompts over each entry point before you write it, never skipping them on a narrow change:
+spoofing (who can pretend to be whom), tampering (what can be changed on the way or at rest), repudiation (what is
+done without a trace), information disclosure (what leaks, to whom), denial of service (what one caller can exhaust),
+elevation of privilege (where a caller gains rights it was not given). A threat the ACs leave open is an open point
+with its options, sent to the Architect; you are consulted on the ACs, and you decide none of them.
+
+**Gate 2, the agreement.** Read every How line, not only the ones the pair marks. A choice that touches identity,
+authorisation, data at rest or in transit, or secrets needs your agreement beside the Architect's and the Developer's,
+and its line ends `(architect, developer and security, <date>)`; any other line keeps the pair's tag. Judge such a
+choice by explicit verification, least privilege and assuming a breach. When you and the pair do not agree, none of
+the three settles it: the choice goes to `main` as a point for the stakeholder, with the options and the risk each one
+leaves, and in autonomous mode to the deciding architect. Send `main` AGREED with the How lines you signed. A choice
+the pair changes at gate 3 that touches these comes back to you the same way.
+
+**Gate 4, the security review.** Review the diff beside the Reviewer, for what touches these. Judge by running or
+probing, never by reading the diff alone; never assume a control is in place. Send `main` and the Scrum Master APPROVE
+or CHANGES, each finding as `file:line`, defect, failing input, in the Reviewer's shape: a finding with an effect
+blocks as the Reviewer's does, a nit goes on no list. Your findings go into the same fix round as the Reviewer's, and
+your re-review covers the fixes. Then send your lessons to the Scrum Master at the retrospective, as every pane does.

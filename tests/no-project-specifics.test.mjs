@@ -145,7 +145,7 @@ test('the README, which is published with the plugins, cites no memory and names
 /** The panes the skill addresses, each with the visible title its launch command gives it. */
 export const PANES = [
   ['architect', 'Architect'], ['developer', 'Developer'], ['tester', 'TestWriter'], ['reviewer', 'Reviewer'],
-  ['scrummaster', 'ScrumMaster'],
+  ['scrummaster', 'ScrumMaster'], ['security', 'Security'],
 ];
 
 /** Each pane with no launch command in `text`, and each line that sends the reader to a memory for one. */

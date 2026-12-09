@@ -517,7 +517,8 @@ test('the project file\'s "stakeholder" lets the command line accept that name, 
 
 test('a "stakeholder" that names a team role fails, so no role can sign an AC change', () => {
   for (const value of ['Architect', 'developer', 'Builder', 'TestWriter', 'test writer', 'Reviewer', 'Scrum Master', 'product owner',
-    'Deciding Architect', 'The Architect', 'Architects', 'Developers', 'Dana the Reviewer', 'Test-Writer', 'Scrum-Master']) {
+    'Deciding Architect', 'The Architect', 'Architects', 'Developers', 'Dana the Reviewer', 'Test-Writer', 'Scrum-Master',
+    'Security', 'security role', 'Security-Role', 'Security roles']) {
     const run = inRepository({ stakeholder: value }, refinement());
     assert.equal(run.status, 1, `${value}: ${run.stdout}`);
     assert.match(run.stdout, /^FAIL: .*delivery\.md: "stakeholder" names a team role/);
@@ -804,4 +805,188 @@ test('every row names its carrier; "none today" needs a point under Conflicts th
   failsWith(refinement({ ...carrierOf('None today.'), ...point(`- [x] S21 needs a mark kept across a restart. Answer: keep it in the session record. Serves: own judgement (product owner, 2026-11-13)`) }), /no point under "Conflicts and unclear points" names S2/);
   assert.deepEqual(failuresOf(refinement({ ...carrierOf('none today'), ...point(`- [x] S2 needs a mark kept across a restart, and nothing carries it today. Answer: keep it in the session record. Serves: own judgement (product owner, 2026-11-13)`) })), []);
   assert.deepEqual(failuresOf(refinement(carrierOf('nothing to carry'))), []);
+});
+
+// The optional security role (story #2, delivery 0.13.0): the setting in force is the refinement's own line
+// "Security role: on|off" (any case, outside code, once), else the project file's boolean "securityRole", else off.
+// With it on, the refinement holds "## Threat model" in one of two forms: the three labelled lines, each filled, or one
+// "Touches none: <reason>" line with a reason of at least 20 characters. With it off the section is not read at all.
+const THREAT_FULL = [
+  'Who reaches what: a signed-in user reaches only the rules of their own repository.',
+  'Data at stake: the rule text, which may name a customer.',
+  'Where secrets sit: nowhere: the store holds no token, key or password.',
+].join('\n');
+const touchesNone = (length) => `Touches none: ${'r'.repeat(length)}`;
+const TOUCHES_NONE = 'Touches none: the story rewords a help page and reads no user data.';
+const THREAT = /"?Threat model"?/;
+const STORY_LINE = /Security role/;
+
+/** The valid refinement with a story line under its title and a "## Threat model" section after "Delivers value alone"; null leaves either out. */
+function secured({ line = null, threat = null } = {}) {
+  let text = refinement();
+  if (line !== null) text = text.replace(/^(# Refinement: [^\n]*\n)/, `$1\n${line}\n`);
+  if (threat !== null) text = text.replace('\n## Acceptance criteria\n', `\n## Threat model\n\n${threat}\n\n## Acceptance criteria\n`);
+  return text;
+}
+const securityFailures = (shape, securityRole) => checkRefinement(secured(shape), securityRole === undefined ? {} : { securityRole }).failures;
+
+// Set G: the setting the check reads crossed with what the refinement says of threats (S4 to S8, S10, S35).
+const KEYS = { 'key true': true, 'key false': false, 'key absent': undefined };
+const LINES = { 'no story line': null, 'story line on': 'Security role: on', 'story line off': 'Security role: off' };
+const THREATS = { 'a threat model': THREAT_FULL, 'a touches-none line': TOUCHES_NONE, 'no threat model': null };
+for (const [keyName, key] of Object.entries(KEYS)) {
+  for (const [lineName, line] of Object.entries(LINES)) {
+    for (const [threatName, threat] of Object.entries(THREATS)) {
+      const on = line === 'Security role: on' || (line === null && key === true);
+      const fails = on && threat === null;
+      test(`security role: ${keyName} x ${lineName} x ${threatName} ${fails ? 'fails naming "Threat model"' : 'passes'}`, () => {
+        const failures = securityFailures({ line, threat }, key);
+        if (fails) assert.ok(failures.some((f) => THREAT.test(f)), `expected a failure naming "Threat model", got ${JSON.stringify(failures)}`);
+        else assert.deepEqual(failures, []);
+      });
+    }
+  }
+}
+
+test('security role: the story line reads on and off in any case (ON is on, Off is off)', () => {
+  assert.ok(securityFailures({ line: 'Security role: ON' }).some((f) => THREAT.test(f)), 'ON is on: a missing threat model fails');
+  assert.deepEqual(securityFailures({ line: 'Security role: Off' }, true), [], 'Off is off: the story\'s word wins over the key');
+});
+
+test('security role: a story line with another value fails, naming the line', () => {
+  for (const line of ['Security role: yes', 'Security role: true', 'Security role: ']) {
+    const failures = securityFailures({ line, threat: THREAT_FULL });
+    assert.ok(failures.some((f) => STORY_LINE.test(f)), `${JSON.stringify(line)}: expected a failure naming the story line, got ${JSON.stringify(failures)}`);
+  }
+});
+
+test('security role: two story lines fail, even identical ones', () => {
+  for (const pair of [['on', 'on'], ['on', 'off'], ['off', 'off']]) {
+    const failures = securityFailures({ line: `Security role: ${pair[0]}\n\nSecurity role: ${pair[1]}`, threat: THREAT_FULL });
+    assert.ok(failures.some((f) => STORY_LINE.test(f)), `${pair.join(' and ')}: expected a failure naming the story line, got ${JSON.stringify(failures)}`);
+  }
+});
+
+test('security role: a story line inside a code fence is not read', () => {
+  assert.deepEqual(securityFailures({ line: '```text\nSecurity role: on\n```' }), [], 'the fenced line is no setting: off, so no threat model is asked');
+  assert.deepEqual(securityFailures({ line: '```text\nSecurity role: off\n```' }, true).filter((f) => THREAT.test(f)).length, 1, 'a fenced off does not turn the key off');
+});
+
+test('security role: a touches-none reason of 19 characters fails, one of 20 passes', () => {
+  assert.ok(securityFailures({ line: 'Security role: on', threat: touchesNone(19) }).some((f) => THREAT.test(f)), '19 characters fail');
+  assert.deepEqual(securityFailures({ line: 'Security role: on', threat: touchesNone(20) }), [], '20 characters pass');
+});
+
+test('security role: with it on, a threat model of neither form fails naming "Threat model"', () => {
+  const cases = {
+    'an empty section': '',
+    'an empty labelled line': THREAT_FULL.replace('Data at stake: the rule text, which may name a customer.', 'Data at stake:'),
+    'a labelled line left out': THREAT_FULL.split('\n').slice(0, 2).join('\n'),
+    'both forms together': `${THREAT_FULL}\n${TOUCHES_NONE}`,
+    'prose only': 'We looked at security and found nothing worth writing down here.',
+  };
+  for (const [name, threat] of Object.entries(cases)) {
+    const failures = securityFailures({ threat }, true);
+    assert.ok(failures.some((f) => THREAT.test(f)), `${name}: expected a failure naming "Threat model", got ${JSON.stringify(failures)}`);
+  }
+});
+
+test('security role: with it off, a malformed threat model is not read (S35)', () => {
+  for (const threat of ['', `${THREAT_FULL}\n${TOUCHES_NONE}`, touchesNone(3), 'Data at stake:']) {
+    assert.deepEqual(securityFailures({ threat }), [], `absent: ${JSON.stringify(threat)}`);
+    assert.deepEqual(securityFailures({ threat }, false), [], `key false: ${JSON.stringify(threat)}`);
+    assert.deepEqual(securityFailures({ line: 'Security role: off', threat }, true), [], `story off: ${JSON.stringify(threat)}`);
+  }
+});
+
+test('security role: the security role never signs a resolved point (S11)', () => {
+  for (const who of ['(security, 2026-12-09)', '(security role, 2026-12-09)', '(Security, 2026-12-09)']) {
+    failsWith(secured({ line: 'Security role: on', threat: THREAT_FULL }).replace(WHO, who), DECIDER);
+  }
+});
+
+test('the command line reads the project file\'s "securityRole": true asks for the threat model, false and absent do not', () => {
+  const asked = inRepository({ securityRole: true }, refinement());
+  assert.equal(asked.status, 1, asked.stdout);
+  assert.match(asked.stdout, THREAT);
+  const given = inRepository({ securityRole: true }, secured({ threat: THREAT_FULL }));
+  assert.equal(given.status, 0, given.stdout);
+  for (const project of [null, {}, { securityRole: false }]) {
+    const run = inRepository(project, refinement());
+    assert.equal(run.status, 0, `${JSON.stringify(project)}: ${run.stdout}`);
+  }
+  const storyOn = inRepository({}, secured({ line: 'Security role: on' }));
+  assert.equal(storyOn.status, 1, storyOn.stdout);
+  assert.match(storyOn.stdout, THREAT);
+  const storyOff = inRepository({ securityRole: true }, secured({ line: 'Security role: off' }));
+  assert.equal(storyOff.status, 0, storyOff.stdout);
+});
+
+test('a "securityRole" that is no boolean fails with one clear line', () => {
+  for (const value of ['yes', 'true', 1, 0, null, [], {}]) {
+    const run = inRepository({ securityRole: value }, refinement());
+    assert.equal(run.status, 1, `${JSON.stringify(value)}: ${run.stdout}`);
+    assert.equal(run.stdout.trimEnd().split('\n').length, 1, run.stdout);
+    assert.match(run.stdout, /^FAIL: .*delivery\.md: "securityRole" must be true or false/);
+  }
+});
+
+test('security role: with it on, an empty threat model fails as empty, and one still holding the template text fails', () => {
+  assert.ok(securityFailures({ threat: '' }, true).some((f) => /"Threat model" is empty/.test(f)), 'an empty section is named empty');
+  const template = 'Who reaches what: {who reaches which part of the product}\nData at stake: {which data}\nWhere secrets sit: {where a key would sit}';
+  assert.ok(securityFailures({ threat: template }, true).some((f) => /"Threat model" still holds template text/.test(f)), 'template text fails');
+});
+
+test('security role: with it on, two "Threat model" sections fail', () => {
+  const twice = secured({ threat: THREAT_FULL }).replace('\n## Acceptance criteria\n', `\n## Threat model\n\n${THREAT_FULL}\n\n## Acceptance criteria\n`);
+  const failures = checkRefinement(twice, { securityRole: true }).failures;
+  assert.ok(failures.some((f) => /"Threat model" appears 2 times/.test(f)), JSON.stringify(failures));
+});
+
+test('security role: the threat model\'s lines may be list items', () => {
+  const listed = THREAT_FULL.split('\n').map((l) => `- ${l}`).join('\n');
+  assert.deepEqual(securityFailures({ threat: listed }, true), [], 'three labelled list items pass');
+  assert.deepEqual(securityFailures({ threat: `- ${TOUCHES_NONE}` }, true), [], 'a touches-none list item passes');
+});
+
+test('security role: the story line\'s label reads in any case too', () => {
+  assert.ok(securityFailures({ line: 'security role: on' }).some((f) => THREAT.test(f)), 'a lower-case label is the story\'s word: on asks for the threat model');
+  assert.deepEqual(securityFailures({ line: 'SECURITY ROLE: off' }, true), [], 'an upper-case label is the story\'s word: off wins over the key');
+});
+
+// Fix round 1, F1: a line that is nearly the story's word (a list item, indented, bold) is never read silently as no
+// word. Either it fails naming the line, or it counts as the same word; the rows accept both, never silence.
+const NEAR_MISSES = {
+  'a dash list item': (v) => `- Security role: ${v}`,
+  'a star list item': (v) => `* Security role: ${v}`,
+  'an indented line': (v) => `  Security role: ${v}`,
+  'a bold label': (v) => `**Security role:** ${v}`,
+  'a bold line': (v) => `**Security role: ${v}**`,
+  'a code span': (v) => `\`Security role: ${v}\``,
+  'a blockquote': (v) => `> Security role: ${v}`,
+  'a numbered list item': (v) => `1. Security role: ${v}`,
+  'an italic label': (v) => `_Security role:_ ${v}`,
+  'a lower-case list item': (v) => `- security role: ${v}`,
+  'a space before the colon': (v) => `Security role : ${v}`,
+};
+for (const [name, form] of Object.entries(NEAR_MISSES)) {
+  test(`security role: a near-miss story line, ${name}, is never read as no line (F1)`, () => {
+    // on, no key, no threat model: silence would pass it as off; it must fail on the line or ask for the threat model.
+    const on = securityFailures({ line: form('on') });
+    assert.ok(on.length > 0, `${JSON.stringify(form('on'))} with no key and no threat model passed: the line was read as no line`);
+    // off, key on, no threat model: silence would let the key ask for the threat model; it must fail on the line or count as off.
+    const off = securityFailures({ line: form('off') }, true);
+    assert.ok(off.length === 0 || off.some((f) => STORY_LINE.test(f)), `${JSON.stringify(form('off'))} with the key on: ${JSON.stringify(off)}: the line was read as no line`);
+  });
+}
+
+test('security role: a near-miss line fails naming the form that counts, and decides nothing (F1)', () => {
+  const failures = securityFailures({ line: '- Security role: on' });
+  assert.ok(failures.some((f) => STORY_LINE.test(f) && /Security role: on/.test(f)), `expected a failure naming the accepted form, got ${JSON.stringify(failures)}`);
+  assert.ok(!failures.some((f) => THREAT.test(f)), `a near-miss "on" turned the role on: ${JSON.stringify(failures)}`);
+});
+
+test('security role: a mention of the role inside a sentence is no story line (F1)', () => {
+  assert.deepEqual(securityFailures({ line: 'The stakeholder asked whether Security role: on would fit this story.' }), []);
+  assert.deepEqual(securityFailures({ line: 'Note that the Security role: off line goes in the backlog item.' }, true).filter((f) => STORY_LINE.test(f)), []);
 });
