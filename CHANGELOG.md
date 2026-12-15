@@ -3,7 +3,7 @@
 Changes per plugin, newest first. This file starts with `docs` 0.1.0. For `delivery`, `README.md` has an
 "Upgrading to delivery" note for 0.3.0 and for 0.5.0 to 0.13.0.
 
-## docs 0.1.0 (unreleased)
+## docs 0.1.0 (2026-12-15)
 
 - New plugin `docs` with the skill `docs:writing-user-docs`. A small team (product owner, marketing and
   communication specialist, writer, developer) rewrites or creates a README or other user-facing page so a newcomer
