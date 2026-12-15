@@ -1,14 +1,14 @@
 # Changelog
 
-Changes per plugin, newest first. This file starts with `docs` 0.1.0. For `delivery`, `README.md` has an
-"Upgrading to delivery" note for 0.3.0 and for 0.5.0 to 0.13.0.
+Changes per plugin, newest first. This file starts with `docs` 0.1.0. For `delivery` up to 0.13.0, see
+[Upgrading delivery](README.md#upgrading-delivery) in `README.md`: a note for 0.3.0 and for 0.5.0 to 0.13.0.
 
 ## docs 0.1.0 (2026-12-15)
 
 - New plugin `docs` with the skill `docs:writing-user-docs`. A small team (product owner, marketing and
-  communication specialist, writer, developer) rewrites or creates a README or other user-facing page so a newcomer
-  understands within 30 seconds what the product does and why they want it, while every fact a reader needs stays
-  true and present.
+  communication specialist, writer, developer) rewrites or creates a README or other user-facing page. Its aim: a
+  newcomer understands within 30 seconds what the product does and why they want it, while every fact a reader needs
+  stays true and present.
 - What is true, what tests and other files pin, and who reads the page are settled before anyone writes: the target
   version (the released one by default), the text tests assert, and every claim in the pitch and the example story.
 - Three reviews (truth, message and length, and a cold reader with no context), one fix round in which the lead first
