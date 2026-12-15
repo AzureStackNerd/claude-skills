@@ -13,13 +13,16 @@ old text, and each of those costs a review round. This skill prevents them by or
 who reads the page are settled before anyone writes**, and every review finding is checked against the old text before
 anyone fixes it.
 
-A small team does the work. The main session is the lead; the other roles are subagents, one-shot or named.
+A small team does the work. The main session is the lead; the other roles are subagents of this session, one-shot or
+kept between phases.
 `briefs.md` in this folder holds the brief for every role and phase; `house-style.md` is the style every role reads.
 
 ## Choose the path first
 
 Say which path you take and why in the first reply, before any brief goes out, and name the roles it runs (a user who
-asked for fewer roles hears why the developer is among them: it owns what tests and other files pin).
+asked for fewer roles hears why the developer is among them: it owns what tests and other files pin). Say in the same
+reply which way the team runs and why: The team runs inside this session in every place, as subagents, with or
+without herdr and with Claude Code's agent teams on or off, so it needs nothing beyond Claude Code.
 
 | The change | Path |
 | --- | --- |
@@ -47,9 +50,17 @@ phase 1; say so when it happens.
 Two more agents are fresh and one-shot, never given anyone's conclusion: the **cold reader** (phase 4) and the **test
 peer reviewer** (phase 6).
 
-A named subagent keeps its context between phases: spawn it with its first phase's brief as the prompt, and send its
-later brief with `SendMessage` after its first report came back. A one-shot subagent per phase works too, since every
+A kept role keeps its context between phases: spawn it with the Agent tool, without a `name`, with its first phase's
+brief as the prompt and a `description` that starts with its role (`writer: phase 3`). Write the agent ID from its
+spawn result into `team.md` in the scratch folder (`<role>: <agent ID>`), and send its later brief with `SendMessage`
+to that agent ID after its first report came back. Without a `name` it stays an ordinary subagent with agent teams on
+or off; with agent teams off a subagent cannot be named at all. A one-shot subagent per phase works too, since every
 phase hands over through files in the scratch folder.
+
+A kept role whose turn fails is replaced by a new spawn that picks up from the scratch folder's files; its agent ID
+replaces the old one in `team.md`, and nobody messages the failed one again, since a stopped subagent wakes on a
+message. When the page is published, stop every kept role still running with TaskStop, send none of them anything
+more, and empty `team.md`.
 
 ## The scratch folder and the briefs
 

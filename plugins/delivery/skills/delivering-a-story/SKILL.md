@@ -1,6 +1,6 @@
 ---
 name: delivering-a-story
-description: Use when refining, designing, building or reviewing a backlog story or bug with the Scrum team (Architect, Developer, TestWriter, Reviewer, Scrum Master, and an optional security role) as herdr panes, before writing any brief for them, and whenever the Developer (the builder) hits an acceptance criterion it cannot meet as written. For a spike (a question answered by a written finding, no product code) load it too, and follow only its section "A spike": time-boxed, run by the product owner with one-shot subagents, no refinement, no gates and no panes
+description: Use when refining, designing, building or reviewing a backlog story or bug with the Scrum team (Architect, Developer, TestWriter, Reviewer, Scrum Master, and an optional security role), in herdr panes when this session runs in a herdr terminal or else as subagents inside this session, before writing any brief for them, and whenever the Developer (the builder) hits an acceptance criterion it cannot meet as written. For a spike (a question answered by a written finding, no product code) load it too, and follow only its section "A spike": time-boxed, run by the product owner with one-shot subagents, no refinement, no gates and no panes
 ---
 
 # Delivering a story
@@ -36,7 +36,8 @@ brief carries; and what makes a story done there.
 - **The checkers and templates live in this skill's folder, `${CLAUDE_SKILL_DIR}`, never in the repository.** Run them
   by that path with the repository root as the working folder: `node "${CLAUDE_SKILL_DIR}/check-refinement.mjs"
   <file>` and `node "${CLAUDE_SKILL_DIR}/check-gate.mjs"`. `briefs.md` writes `<skill dir>` for it: write the absolute
-  path into every brief that runs a checker or reads a template, since a pane has no other way to find it.
+  path into every brief that runs a checker or reads a template, since a pane or a role inside this session has no
+  other way to find it.
 - **Names in this skill and in the project file:** "the source" and "the tests" are the project file's source and
   test paths; "the quick checks", "the tests command", "the row command" and "the whole suite" are its commands; a
   story's scratch copies go under its scratch path.
@@ -46,14 +47,14 @@ brief carries; and what makes a story done there.
 - **Product owner**: the main session. Decides what and when: the order of the backlog, the user story, its value and
   its ACs, and every what-point of a refinement (scope, value, what an AC promises). Writes every brief, asks the
   stakeholder for the GO and for every change to an AC, and reads what the panes send it; the panes message each other
-  directly. Decides no how.
+  directly (inside this session, the roles do the same, see "Inside this session"). Decides no how.
 - **The Developers**: the Architect, the Developer (who builds; "the builder" in older notes), the TestWriter and the
   Reviewer, with no hierarchy among them. The Developers who will do the work size the story, and they decide how it is
   built, together: a design question met while refining goes to "Notes for gate 2", and at gate 2 the Architect and the
   Developer settle each choice as a How line, never one of them alone. The TestWriter writes and proves the test per
   changed site. The Reviewer stays out of gates 2 and 3 and is only informed of the How lines: its review is the
   independent read.
-- **Security (optional)**: a sixth pane, only when the security role is on for the story (see "Starting the panes").
+- **Security (optional)**: a sixth pane (or a sixth role inside this session), only when the security role is on for the story (see "Starting the panes").
   It is consulted on the ACs and sends the Architect the threat model at gate 1; it agrees, beside the Architect and
   the Developer, every gate-2 or gate-3 choice that touches identity, authorisation, data at rest or in transit, or
   secrets, so none of the three settles such a choice alone; and its security review at gate 4 must approve as the
@@ -63,7 +64,7 @@ brief carries; and what makes a story done there.
   four gates and the Definition of Done (gate 4's "Passes when", a test seen red and the docs named for every changed
   site), compares the site-to-test table with `git diff`, and reports each gate's status to the product owner (brief 6).
   It watches the panes' messages to each other at every gate, and whenever the product owner asks, and sets a process
-  slip straight with that pane directly. It leads the story's retrospective and saves the panes' lessons with the
+  slip straight with that pane directly; inside this session it reads each role's message log instead. It leads the story's retrospective and saves the panes' lessons with the
   endsession skill (step 7).
 - **The stakeholder**: accountable for every change to an AC and for the GO to build and to release; consulted on
   what. There is no refiner role (refinement is the team's activity) and, outside autonomous mode, no separate deciding
@@ -106,15 +107,18 @@ decisions and the guardrails. Its answer opens "On the stakeholder's delegation 
 tag `(deciding architect, <date>)`, and the story's final report lists every such answer for the stakeholder to read
 back. A gate the checker fails is never passed this way: an estimate above 8 is split by value or recounted.
 
-## The setup: herdr panes
+## The setup: herdr panes, or this session
 
-The team runs in herdr panes, never as Agent-tool teammates in the main session: the stakeholder can watch each role
-work in its own pane. A message gone astray between panes is set straight by the Scrum Master or the product owner,
-not by leaving the panes. Switching
-mid-story from teammates to panes: stop the teammates, then start fresh panes that read the story's gate files
-(refinement, `<refinement>.gate3.md`, `<refinement>.gate3-tests.md`) instead of rebuilding the state from messages.
+The team runs in herdr panes when this session runs in a herdr terminal: the stakeholder can watch each role work in
+its own pane, side by side. Without herdr, or outside a herdr terminal, the same team runs inside this session as
+Claude Code subagents ("Inside this session" below), with the same roles, gates, briefs and checks. Which way it runs
+is decided once, at the story's start ("Which way the team runs"). A message gone astray between roles is set
+straight by the Scrum Master or the product owner, not by leaving the team. Switching mid-story from one way to the
+other: stop the roles, then start fresh ones that read the story's gate files (refinement, `<refinement>.gate3.md`,
+`<refinement>.gate3-tests.md`) instead of rebuilding the state from messages.
 
-**Prerequisites:** herdr and its `hc` command line, and Claude Code in each pane.
+**Prerequisites for panes:** herdr and its `hc` command line, Claude Code in each pane, and this session started in a
+herdr terminal. Inside this session the team needs nothing beyond Claude Code and Node.js.
 
 - **The panes are the roles:** the product owner is the main session, and `architect`, `developer`, `tester`,
   `reviewer` and `scrummaster` (and `security`, when the security role is on) are panes it starts as its children
@@ -123,6 +127,29 @@ mid-story from teammates to panes: stop the teammates, then start fresh panes th
   step 7 once it is done, merged and pushed; only the product owner's session stays across stories.
 - **Settle where the work lives before the first pane starts**: a branch in the stakeholder's working copy, or a
   worktree. Ask once when it is unclear. A pane started in the wrong place is replaced later, and loses its context.
+
+### Which way the team runs
+
+Before any role starts, tell the user which way the team runs and why. Run, from the repository folder:
+
+```shell
+node "${CLAUDE_SKILL_DIR}/team-mode.mjs"
+```
+
+It prints two lines. The first is `panes` or `session`; the second is the reason, from what it found on this machine:
+herdr's `hc` command, and whether this session runs in a herdr terminal.
+
+- `panes`: the team runs in herdr panes, as described under "Starting the panes". Tell the user the reason line.
+- `session`: the team runs inside this session, as described under "Inside this session". Tell the user the reason line
+  and that starting Claude Code in a herdr terminal (after installing herdr, when it was not found) gives each role a
+  pane of its own.
+
+The user's word comes first. Asked in the request for the team inside this session, run it there whatever the first
+line says, and tell the user it runs there on your word. Asked for panes while the first line says `session`, tell the
+user the reason line and that panes cannot run here, and no role starts until the user chooses between the team inside
+this session and restarting Claude Code in a herdr terminal.
+
+A spike runs as it always does, with one-shot subagents; it needs no check and nothing is said about herdr.
 
 ### Starting the panes
 
@@ -189,7 +216,52 @@ hc run --bg --name security claude --name Security --model opus --effort high
   message written since the previous return, once. Answer what it shows, then call it again. `hc wait --children any`
   is not a substitute: it returns at once while any other pane sits idle.
 
-A story runs in one session, with a handoff only at its end, never between its gates. That holds for the panes, which
+### Inside this session
+
+The roles are Claude Code subagents of this session, with the same roles, gates, briefs and checks as panes. What
+changes is below: how a role starts, how a message travels, how you wait, how the Scrum Master sees the messages, and
+how a role is replaced, closed and found again after a restart. Elsewhere in this skill and in `briefs.md`, "pane"
+means a role inside this session too, except where a step names an `hc` command or `team-wait.mjs`: for those, the
+bullets below say what to do instead.
+
+- **Start each role with the Agent tool, without a `name`**, also when agent teams are on: a named subagent becomes an
+  agent-team teammate, and a message to a busy teammate waits until its turn ends. The `description` starts with the
+  role (`Architect: story <n>`), so Claude Code's task list shows the role. Give it the same model and effort as the
+  role's launch line under "Starting the panes" (`model`, `effort`), run it in the background, and pass its brief as the
+  prompt. A launch command for a role in the user's own instructions gives its `--model` here; a `--settings` file it
+  names cannot be kept. Start the roles at the same moments as the panes, the security role too when it is on.
+- **The addresses are in `team.md` in the story's scratch folder**, one line per role: `<role>: <agent ID>`, the agent
+  ID from the role's spawn result. Write each line as the role starts, and name the file in every brief. Every role
+  re-reads `team.md` before every SendMessage and sends only to an address it lists.
+- **Tell the user at the start**, after the reason line: a role is watched in the panel below the prompt, or with
+  `/tasks` and Enter on it to open its transcript; typing into its transcript reaches it; x on it in `/tasks` stops it,
+  and a role stopped that way doesn't auto-resume. Name each role whose launch command in the user's own instructions
+  sets its own settings file: it runs on this session's settings, not its own. Say what is lost against panes: the
+  roles side by side, and each role's context left.
+- **Wait by ending your turn.** After you start or message roles, name the roles still working and end your turn. Each
+  role's report, and each message a role sends you, starts your next turn. Never poll, sleep or run `team-wait.mjs`
+  inside this session.
+- **Your final report goes to whoever started or resumed this run** (a role whose run ended wakes on the next message
+  sent to it, and its next final report goes to the sender). So a role answers the role that resumed it in its final
+  report, never also by message, and sends anything for anyone else, `main` included, with SendMessage the moment it
+  has it. For a run you started or resumed, its `TO main:` block is in its final report.
+- **The Scrum Master sees the messages through each role's log**: every role appends each message it sends another
+  role, and each final report that answers another role, to its own file `messages/<role>.md` in the story's scratch
+  folder, one line `FROM <role> TO <role>: <text>`; a role writes only its own file. The copy is a file, never a
+  message, because any answer from the Scrum Master would be its final report and wake the sender. The Scrum Master
+  reads every `messages/*.md` at every gate and whenever `main` asks, sets a slip straight with that role by
+  SendMessage, and sends its gate status to `main` with SendMessage.
+- **A role whose turn fails** (an API error, "Prompt is too long"): tell the user which role failed and why, stop it
+  with TaskStop, start its replacement as above with a brief that reads the story's gate files, and rewrite its line
+  in `team.md`. Never message a stopped role again: a stopped role wakes on a message.
+- **At the close** (step 7), after the retrospective, and **at the time box's end**: TaskStop every role still running,
+  send none of them anything more, and empty `team.md`.
+- **After a restart or a compaction of your own session**: a `team.md` left from an earlier session means those roles
+  did not survive; tell the user, start fresh roles that read the story's gate files, and rewrite `team.md`. After a
+  compaction, re-read `team.md` and the gate files before you send anything.
+
+A story runs in one session, with a handoff only at its end, never between its gates. That holds for the panes and the
+roles inside this session, which
 live for one story, while the product owner's session stays across stories and writes the handoff; the story's lessons
 are saved in the Scrum Master's retrospective before the panes close (step 7).
 
@@ -385,7 +457,8 @@ the estimate of the GO can still move there.
    retrospective: ask each pane for its lessons in two or three lines (corrections it got, mistakes it made, what it
    would do differently), each sent by the pane to `scrummaster` directly; tell `scrummaster` which panes will send lessons, so it saves them, with the endsession skill, only once all have arrived, and reports
    what it saved (brief 6); lessons kept in your own context can be lost to compaction. Only then close each pane with
-   `hc kill <name>` and `hc rm <address>`.
+   `hc kill <name>` and `hc rm <address>`. Inside this session, the lessons go to the Scrum Master's address in
+   `team.md`, and the close is the one under "Inside this session": TaskStop every role and empty `team.md`.
 
 ## Cost: what a story reads and where it goes
 
@@ -408,7 +481,7 @@ and a design document it named 133.6k. Eight agents reading the whole refinement
   the build's message history.
 - **A short report is a cheaper report.** Fifteen lines, verdict first, is in every brief because a 60-line report is
   re-read by the product owner and often quoted back to the Developer; it is also what `hc read`
-  returns and what the receiving pane reads.
+  returns and what the receiving pane reads (inside this session, what the receiving role reads).
 - **Do not re-read what you just wrote.** After an edit the file's state is known; read it only when a teammate has
   written to it since (check the mtime) or when a finding argues about its text.
 

@@ -8,8 +8,8 @@ it and how to start. Two more send file lookups to a smaller model (Haiku by def
 
 | Plugin | What it does for you | How you start it |
 | --- | --- | --- |
-| `delivery` | A Scrum team (Architect, Developer, TestWriter, Reviewer, Scrum Master, and an optional security role), each its own Claude Code session in a herdr pane, refines, designs, builds and reviews a backlog story from Azure DevOps or GitHub Issues. A story moves on only when its gate passes, and every change to an acceptance criterion is yours, unless you tell the session to work without you | Ask Claude to deliver a backlog item with the `delivery:delivering-a-story` skill; it also takes a bug, a small fix or a spike |
-| `docs` | A team of subagents (product owner, marketing and communication specialist, writer, developer) rewrites or creates a README or other user page. What is true and what tests pin is settled before anyone writes; then a truth review, a message review and a cold reader check the page | Ask Claude to rewrite your README with `docs:writing-user-docs`; a one-paragraph fix takes a shorter path |
+| `delivery` | A Scrum team (Architect, Developer, TestWriter, Reviewer, Scrum Master, and an optional security role), in herdr panes you can watch side by side or, without herdr, as subagents inside your own session, refines, designs, builds and reviews a backlog story from Azure DevOps or GitHub Issues. A story moves on only when its gate passes, and every change to an acceptance criterion is yours, unless you tell the session to work without you | Ask Claude to deliver a backlog item with the `delivery:delivering-a-story` skill; it also takes a bug, a small fix or a spike |
+| `docs` | A team of subagents inside your session (product owner, marketing and communication specialist, writer, developer), with or without herdr, rewrites or creates a README or other user page. What is true and what tests pin is settled before anyone writes; then a truth review, a message review and a cold reader check the page | Ask Claude to rewrite your README with `docs:writing-user-docs`; a one-paragraph fix takes a shorter path |
 | `reader` | `read-ask` hands a question (where is X, what calls Y, what does this doc say) to a read-only Claude, Haiku by default, so the files it reads stay out of your session: only its answer comes back, and it is told to keep that to 20 lines. Your own settings file or model through `READER_SETTINGS` / `READER_MODEL` | Claude runs it when it needs an answer, not the file: `read-ask "Where is parseConfig defined, and which files call it?"` |
 | `session` | `/session:handoff` writes a handoff memory to NeoCortex, so the next session knows where this one stopped, and checks it with the bundled `Test-Handoff.ps1`; `/session:endsession` saves the lessons that should change later sessions. Both need NeoCortex | Type `/session:handoff` or `/session:endsession` at the end of a session |
 
@@ -20,7 +20,7 @@ under Prerequisites. Your own instructions may tune a plugin, never supply what 
 
 | Plugin | Needs |
 | --- | --- |
-| `delivery` | herdr and its `hc` command line (<https://herdr.dev/core/>), with your own Claude Code session started in a herdr terminal; beside it the team's panes, up to six, each its own Claude Code session; Node.js for the two checkers and `team-wait.mjs`; for the backlog, the `gh` CLI (GitHub Issues) or an Azure DevOps MCP server (Azure DevOps); a `.claude/delivery.md` in each repository that delivers stories, which the skill offers to write when a repository has none (see [Set up a repository for delivery](#set-up-a-repository-for-delivery)) |
+| `delivery` | herdr is optional. With herdr and its `hc` command line (<https://herdr.dev/core/>), and your own Claude Code session started in a herdr terminal, the team runs in panes beside it, up to six, each its own Claude Code session; without them the team runs inside your session as subagents. Node.js for the two checkers, `team-mode.mjs` (which way the team runs) and `team-wait.mjs` (the wait on panes); for the backlog, the `gh` CLI (GitHub Issues) or an Azure DevOps MCP server (Azure DevOps); a `.claude/delivery.md` in each repository that delivers stories, which the skill offers to write when a repository has none (see [Set up a repository for delivery](#set-up-a-repository-for-delivery)) |
 | `docs` | Subagents (the `Agent` tool) and `git`; the repository's own test, lint and render commands, which its developer role runs |
 | `reader` | The `claude` command on PATH and bash (Git Bash on Windows) |
 | `session` | A NeoCortex MCP server, where the handoff and the lessons are stored; without one, both commands say so and stop. NeoCortex is proprietary and installs as a Claude Code plugin from <https://github.com/AzureStackNerd/neocortex-plugin>. PowerShell 7 (`pwsh`) for `Test-Handoff.ps1` |
@@ -77,8 +77,10 @@ The block requires `commands.quick`, `commands.tests`, `commands.row`, `commands
 ### `delivery`
 
 In a repository with a `.claude/delivery.md`, ask Claude to deliver a GitHub issue with `delivery:delivering-a-story`.
-Claude becomes the product owner and starts the team in herdr panes you can watch (herdr runs programs and coding
-agents in terminals that stay alive): an architect, a developer and a scrum master, later a tester and a reviewer.
+Claude becomes the product owner, tells you which way the team runs and why, and starts it: an architect, a developer
+and a scrum master, later a tester and a reviewer. With your session in a herdr terminal (herdr runs programs and
+coding agents in terminals that stay alive), each role gets a herdr pane of its own; otherwise the same roles run
+inside your session as subagents, and you can ask for that even where panes could run.
 Only when the team's refinement of the story (its acceptance criteria and a scenario table) passes a checker does
 the product owner ask you for the GO, with the team's estimate and a time box in hours. The developer builds, and the
 tester writes a test for every changed site and sees it fail first. The story is not done until the reviewer, who
@@ -97,8 +99,14 @@ stayed out of design and build, says APPROVE.
   Scrum Master. A launch command for a role in your own instructions or memory wins; the pane name stays. On Windows,
   launch only `claude` in a pane: `hc run` resolves a bare program name on the Windows PATH, so a bare `bash` starts
   WSL's launcher. Never pass `--add-dir`: it stops the pane on the folder-trust dialog.
+- herdr is optional. Panes give you every role side by side, each with its own launch command (another model, or a
+  settings file of its own), and each pane's context left. Inside your session the team needs nothing beyond Claude
+  Code, with agent teams on or off, and runs the same roles, gates and checks; you watch one role at a time (the panel
+  below the prompt, or `/tasks`), a role runs on your session's settings rather than a settings file of its own, and
+  you no longer see each role's context left.
 - The product owner waits on the panes with `team-wait.mjs`, which runs only in the main session's herdr terminal and
-  finds `hc` on PATH or at `%LOCALAPPDATA%/Programs/herdr-core/hc.exe`.
+  finds `hc` on PATH or at `%LOCALAPPDATA%/Programs/herdr-core/hc.exe`. Inside your session it ends its turn instead,
+  and each role's report wakes it.
 - With `reader` installed, every brief tells the panes to find things with `read-ask`.
 - The retrospective's lessons are saved with an endsession skill when one is installed (`session` has one), else
   written to `<refinement>.retro.md` beside the refinement.
@@ -141,6 +149,15 @@ stayed out of design and build, says APPROVE.
 
 Each note tells an existing `delivery` user what to change in their project file, or that nothing changes. Newest
 first.
+
+**Upgrading to delivery 0.14.0:** herdr is optional. At a story's start the product owner runs `team-mode.mjs`,
+which says whether this session runs in a herdr terminal with `hc` found, and tells you which way the team runs and
+why. In a herdr terminal nothing changes. Without herdr, or outside a herdr terminal, the team runs inside your
+session as subagents started without a name, with the same roles, gates and checks; their addresses are in `team.md`
+in the story's scratch folder, and each role logs the messages it sends to `messages/<role>.md` there for the Scrum
+Master. You can ask for the team inside your session even where panes could run. Nothing in a repository's project
+file changes. The `docs` team (0.2.0) runs inside your session in every place and now reaches a kept role by its
+agent ID, so it also works with agent teams off.
 
 **Upgrading to delivery 0.13.0:** an optional security role joins the team as a sixth pane, `security`, for a story
 whose backlog item carries the line `Security role: on`, or in a project whose project file sets

@@ -3,6 +3,26 @@
 Changes per plugin, newest first. This file starts with `docs` 0.1.0. For `delivery` up to 0.13.0, see
 [Upgrading delivery](README.md#upgrading-delivery) in `README.md`: a note for 0.3.0 and for 0.5.0 to 0.13.0.
 
+## delivery 0.14.0 (2026-12-15)
+
+- herdr is optional. At a story's start the product owner runs the new `team-mode.mjs`, which prints `panes` or
+  `session` and the reason (herdr's `hc` found, and whether this session runs in a herdr terminal), and tells the user
+  which way the team runs and why.
+- In a herdr terminal the team runs in panes as before. Otherwise it runs inside the session as subagents started
+  without a name, with the same roles, gates and checks: addresses in `team.md` in the story's scratch folder, each
+  role's sent messages logged to `messages/<role>.md` for the Scrum Master, the product owner waking on each role's
+  report or message, a failed role replaced with a new address, and every role stopped at the close and at the time
+  box's end.
+- The user may ask for the team inside the session even where panes could run; asked for panes where they cannot
+  run, the product owner says why and waits for the user's choice.
+
+## docs 0.2.0 (2026-12-15)
+
+- The docs team says in its first reply that it runs inside the session in every place, with or without herdr.
+- A kept role is spawned without a name and reached by the agent ID from its spawn result, kept in `team.md` in the
+  scratch folder, so it also works with Claude Code's agent teams off, where a subagent cannot be named. A failed
+  kept role is replaced under a new agent ID, and every kept role is stopped when the page is published.
+
 ## docs 0.1.0 (2026-12-15)
 
 - New plugin `docs` with the skill `docs:writing-user-docs`. A small team (product owner, marketing and

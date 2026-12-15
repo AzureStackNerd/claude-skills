@@ -1,7 +1,7 @@
 # Briefs for writing user docs
 
-The lead fills each brief and sends it as the subagent's prompt, or by `SendMessage` to a named role that already
-reported. Replace `<repo>` with the repository's absolute path, `<scratch>` with the scratch folder named at phase 0,
+The lead fills each brief and sends it as the subagent's prompt, or by `SendMessage` to a kept role that already
+reported, at the agent ID `team.md` in the scratch folder holds for it. Replace `<repo>` with the repository's absolute path, `<scratch>` with the scratch folder named at phase 0,
 `<skill dir>` with this skill's folder, and `<files>` with the files in scope from `target.md`.
 
 Every brief keeps its four lines **Reads**, **Runs**, **Return** and **Long output** as written; the lead fills them in

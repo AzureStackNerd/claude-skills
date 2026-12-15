@@ -235,10 +235,10 @@ test('the skill keeps its own house style: no em-dash in any of its files', () =
   }
 });
 
-test('the release: the plugin is 0.1.0, the marketplace lists it, and the README names, installs and tests it', () => {
+test('the release: the plugin is 0.2.0, the marketplace lists it, and the README names, installs and tests it', () => {
   const plugin = JSON.parse(readFileSync(join(PLUGIN, '.claude-plugin', 'plugin.json'), 'utf8'));
   assert.equal(plugin.name, 'docs');
-  assert.equal(plugin.version, '0.1.0');
+  assert.equal(plugin.version, '0.2.0');
   const market = JSON.parse(readFileSync(join(ROOT, '.claude-plugin', 'marketplace.json'), 'utf8'));
   assert.ok(market.plugins.some((entry) => entry.name === 'docs' && entry.source === './plugins/docs'),
     'marketplace.json does not list ./plugins/docs as docs');
@@ -255,3 +255,40 @@ test('the changelog has an entry for this release that names the skill', () => {
   assert.ok(entry, 'CHANGELOG.md has no "## docs 0.1.0" entry');
   assert.ok(entry[1].includes('`docs:writing-user-docs`'), 'the docs 0.1.0 entry does not name the skill');
 });
+
+// AC9 (delivery story #3): the docs team runs inside this session in every place, with or without herdr and with
+// Claude Code's agent teams on or off, and says so at the start. With agent teams off a subagent cannot be named, so a
+// kept role is reached at the agent ID its spawn returned (the refinement's live u1 and u4).
+test('AC9 the docs team runs in panes or inside this session: the first reply says it runs inside this session in every place', () => {
+  const phrase = 'The team runs inside this session in every place';
+  assert.ok(section(read('SKILL.md'), '## Choose the path first').includes(phrase), `"${phrase}" is missing from SKILL.md "## Choose the path first"`);
+});
+
+test('AC9 S33 S34 a kept role starts without a name and gets its later brief at its agent ID', () => {
+  const text = section(read('SKILL.md'), '## The team and who decides');
+  for (const word of ['without a `name`', 'agent ID']) {
+    assert.ok(text.includes(word), `"${word}" is missing from SKILL.md "## The team and who decides"`);
+  }
+  assert.ok(!text.includes('A named subagent keeps its context'), 'SKILL.md still keeps a role by naming it, which fails with agent teams off');
+});
+
+test('AC9 the docs release 0.2.0 has its CHANGELOG entry', () => {
+  const changelog = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(changelog, /\n## docs 0\.2\.0\b/, 'CHANGELOG.md has no "## docs 0.2.0" entry');
+});
+
+// Per-site rows after the build (story #3, area 2): each changed part of the docs skill keeps its in-session rule.
+const IN_SESSION = [
+  { name: 'S30-S32 the overview says the roles are subagents of this session, one-shot or kept', file: 'SKILL.md', marker: '## Overview', words: ['subagents of this session'] },
+  { name: 'S34 a kept role\'s agent ID is written to team.md and its later brief goes to that agent ID', file: 'SKILL.md', marker: '## The team and who decides', words: ['into `team.md` in the scratch folder', 'to that agent ID'] },
+  { name: 'S36 S37 a failed kept role is replaced under a new agent ID and never messaged again', file: 'SKILL.md', marker: '## The team and who decides', words: ['its agent ID replaces the old one in `team.md`', 'nobody messages the failed one again'] },
+  { name: 'S38 S39 at publish every kept role is stopped and team.md emptied', file: 'SKILL.md', marker: '## The team and who decides', words: ['When the page is published, stop every kept role still running with TaskStop', 'empty `team.md`'] },
+  { name: 'S34 the briefs send a later brief to the agent ID team.md holds', file: 'briefs.md', marker: '# ', words: ['at the agent ID `team.md` in the scratch folder holds for it'] },
+];
+
+for (const { name, file, marker, words } of IN_SESSION) {
+  test(`AC9 ${file}: ${name}`, () => {
+    const text = marker === '# ' ? read(file).replace(/\s+/g, ' ') : section(read(file), marker);
+    for (const word of words) assert.ok(text.includes(word), `"${word}" is missing from ${file} ${marker === '# ' ? '' : `"${marker}"`}`);
+  });
+}

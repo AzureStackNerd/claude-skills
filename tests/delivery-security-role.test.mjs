@@ -210,9 +210,9 @@ test('S34 briefs.md: the security role has one brief section with gates 1, 2 and
   assert.match(section(briefs, 'The brief files'), /security/i, 'the brief table has no security row');
 });
 
-test('the release: plugin.json says 0.13.0 and the README names the role and the upgrade', () => {
+test('the release: plugin.json says 0.14.0 and the README names the role and its 0.13.0 upgrade', () => {
   const plugin = JSON.parse(readFileSync(join(ROOT, 'plugins', 'delivery', '.claude-plugin', 'plugin.json'), 'utf8'));
-  assert.equal(plugin.version, '0.13.0');
+  assert.equal(plugin.version, '0.14.0');
   const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
   assert.match(readme, /security/i);
   includes(readme, '0.13.0', 'README.md');

@@ -38,7 +38,8 @@ cost the hours. The product owner writes, in the story's scratch path:
   and that the panes never write anywhere else); the time box with a target time per gate; the project file's brief
   rules; the message rules below (`hc send` to the other pane, in single quotes, starting with `FROM <pane>:`; a
   `TO main:` for what is main's; an AC change is never decided between panes; one message per settled point; end your
-  turn only to wait for an answer you need, never wait, sleep or poll); the story's `Security role: on` or
+  turn only to wait for an answer you need, never wait, sleep or poll; inside this session, the rules of "Inside this
+  session" below instead of `hc send`, with the path of the story's `team.md`); the story's `Security role: on` or
   `Security role: off` line, when its backlog item gives one (SKILL.md, "Starting the panes"); and what not to read.
 - **One role brief of about fifteen lines per pane, per gate**: it points at the common brief and at its own section of
   this file only, never at SKILL.md, and names the ACs, rows and files its work touches. The gate-1 and gate-2
@@ -64,6 +65,16 @@ cost the hours. The product owner writes, in the story's scratch path:
   command; for a long message, or one holding a single quote, write it to a file under the scratch path and send its
   path. A message to you arrives as `<hc from="tNN name">`: answer that pane the same way; one sent to you while you
   work arrives mid-turn, at its next step. "Message the Architect" below means exactly that.
+- **Inside this session** (the brief says so, and names the story's `team.md`): you are a subagent of the product
+  owner's session, not a pane. Send a message to another role with SendMessage, to the agent ID `team.md` lists for it;
+  re-read `team.md` before every SendMessage and send only to an address it lists. Start the message with
+  `FROM <your role>:`, and append it to your own log, `messages/<role>.md` in the story's scratch folder with your
+  role as `<role>`, as one line `FROM <your role> TO <role>: <text>`; write no other role's log, and never send the
+  Scrum Master a copy by message. A message to a role that is working arrives at its next tool round; one to a role
+  whose run ended wakes it. Your final report goes to whoever started or resumed this run: answer that one there,
+  never also by message, and when that one is another role, append the report to your log too before your run ends.
+  Send anything for anyone else, `main` included, with SendMessage the moment you have it. Everywhere else in this
+  file, "pane" means you too, and "message" means this.
 - **What is `main`'s goes to `main`**, as a `TO main:` block at the end of your turn: an AC change, a what-point, a
   question for the stakeholder, and READY, AGREED, DONE or BLOCKED. A point that changes, narrows or drops an AC is
   never decided between two panes; the Scrum Master sets a pane straight that does.
@@ -73,7 +84,8 @@ cost the hours. The product owner writes, in the story's scratch path:
   starting a pane that will write the tree, close every pane of this story that has touched it: a pane whose turn
   failed ("Prompt is too long", a 403) is **not** gone, it wakes on its next message and writes under its replacement.
   Close it with `hc kill <name>` and `hc rm <address>`, and check with `hc ls` that it is gone, never
-  only by its last report.
+  only by its last report. Inside this session, a failed role is stopped with TaskStop, its line in `team.md` is
+  rewritten for its replacement, and nobody messages it again (SKILL.md, "Inside this session").
 - **A dead agent's state goes on disk as it is made**, never only in its report: the site list, each test and its red
   line, each mutation, and what is still open, appended to the story's gate files as each area finishes. A
   replacement then reads those files instead of rebuilding the state from a message. A message sent to a busy agent
@@ -481,7 +493,9 @@ own point.
   and AGREED stand, and so does such a line changed at gate 3. Whether a choice touches these is the security pane's
   read, which names the lines it signed in its AGREED; you compare its list with the tags.
 - **Watch the messages between panes**, at every gate and whenever `main` asks: read each pane with
-  `hc read <pane> --lines 80`. When a message breaks the process (a pane changes, narrows or drops an AC on its own;
+  `hc read <pane> --lines 80` (inside this session, read every `messages/*.md` in the story's scratch folder, each
+  role's log of what it sent; answer no logged line, and send a correction to that role by SendMessage and your gate
+  status to `main` by SendMessage). When a message breaks the process (a pane changes, narrows or drops an AC on its own;
   two panes write one file; a stream of follow-ups instead of one message per point; a message that should have gone
   to `main`; at gate 1 or 2, a run no scenario row names, such as the whole suite or a script that tries an idea),
   set it straight with that pane directly: one short message naming the rule and what to do instead (an
@@ -527,7 +541,7 @@ own point.
 
 ## 7. Security (optional role)
 
-Only when the security role is on for the story (SKILL.md, "Starting the panes"). You are the pane `security`. You
+Only when the security role is on for the story (SKILL.md, "Starting the panes"). You are the pane or role `security`. You
 judge the story's design and its diff for identity, authorisation, data protection (at rest and in transit) and
 secrets. You decide no what and sign no point: a concern with an AC goes to the Architect as an open point, and the
 product owner or the stakeholder decides it. You write no file: what you write goes to the Architect, or to `main` and
