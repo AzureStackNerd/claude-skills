@@ -101,7 +101,7 @@ stayed out of design and build, says APPROVE.
   WSL's launcher. Never pass `--add-dir`: it stops the pane on the folder-trust dialog.
 - herdr is optional. Panes give you every role side by side, each with its own launch command (another model, or a
   settings file of its own), and each pane's context left. Inside your session the team needs nothing beyond Claude
-  Code, with agent teams on or off, and runs the same roles, gates and checks; you watch one role at a time (the panel
+  Code and Node.js (for `team-mode.mjs` and the checkers), with agent teams on or off, and runs the same roles, gates and checks; you watch one role at a time (the panel
   below the prompt, or `/tasks`), a role runs on your session's settings rather than a settings file of its own, and
   you no longer see each role's context left.
 - The product owner waits on the panes with `team-wait.mjs`, which runs only in the main session's herdr terminal and

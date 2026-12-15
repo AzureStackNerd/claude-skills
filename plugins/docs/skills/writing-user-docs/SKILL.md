@@ -22,7 +22,7 @@ kept between phases.
 Say which path you take and why in the first reply, before any brief goes out, and name the roles it runs (a user who
 asked for fewer roles hears why the developer is among them: it owns what tests and other files pin). Say in the same
 reply which way the team runs and why: The team runs inside this session in every place, as subagents, with or
-without herdr and with Claude Code's agent teams on or off, so it needs nothing beyond Claude Code.
+without herdr and with Claude Code's agent teams on or off, so it needs no herdr.
 
 | The change | Path |
 | --- | --- |

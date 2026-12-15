@@ -292,3 +292,9 @@ for (const { name, file, marker, words } of IN_SESSION) {
     for (const word of words) assert.ok(text.includes(word), `"${word}" is missing from ${file} ${marker === '# ' ? '' : `"${marker}"`}`);
   });
 }
+
+test('F2 the docs team never says it needs nothing beyond Claude Code (it also needs git); it says it needs no herdr', () => {
+  const text = section(read('SKILL.md'), '## Choose the path first');
+  assert.ok(!text.includes('needs nothing beyond Claude Code'), 'SKILL.md "## Choose the path first" still says the docs team needs nothing beyond Claude Code');
+  assert.ok(text.includes('so it needs no herdr'), 'SKILL.md "## Choose the path first" does not say the docs team needs no herdr');
+});

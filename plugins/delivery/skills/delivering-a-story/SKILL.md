@@ -207,7 +207,8 @@ hc run --bg --name security claude --name Security --model opus --effort high
 - **What is the product owner's or the stakeholder's goes to `main`**: a pane ends its turn with a `TO main:` block for
   an AC change, a what-point, a question for the stakeholder, and READY, AGREED, DONE or BLOCKED. The product owner
   waits with `team-wait.mjs` (below), which shows those blocks, and answers there; it does not pass the pair's own
-  messages on. Read a pane before sending it work: a dialog open in it blocks the task.
+  messages on. Inside this session a role reaches `main` as "Inside this session" says: the `TO main:` block in the
+  final report of a run `main` started or resumed, else by SendMessage to `main`. Read a pane before sending it work: a dialog open in it blocks the task.
 - **The product owner waits with one call, never its own `hc wait` loop:**
   `node "${CLAUDE_SKILL_DIR}/team-wait.mjs"`, run in the foreground with the Bash tool's `timeout` set to 600000, and
   never with `run_in_background`. It comes back within 480 seconds: at once when a pane ended its turn, wrote a new

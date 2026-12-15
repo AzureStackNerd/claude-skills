@@ -359,3 +359,31 @@ test('AC1 importing team-mode.mjs with a script argument that names no file prin
   assert.equal(r.status, 0, `exit ${r.status}\n${r.stderr}`);
   assert.equal(r.stdout, '', `importing printed:\n${r.stdout}`);
 });
+
+// ---- Fix round 1 ----
+
+test('F2 S45 the README never says the in-session delivery team needs only Claude Code: team-mode.mjs and the checkers run on Node.js', () => {
+  const readme = flat(read(join(ROOT, 'README.md')));
+  // Up to the sentence's end: a dot followed by a space or the end, so the dot inside "Node.js" does not end it.
+  const claims = readme.match(/needs nothing beyond .*?(?=[.;](?:\s|$))/g) ?? [];
+  for (const claim of claims) assert.ok(claim.includes('Node.js'), `README.md says "${claim}", without Node.js`);
+  const inSession = section(read(join(ROOT, 'README.md')), '### `delivery`');
+  assert.ok(/Inside your session[^.]*Node\.js/.test(inSession), 'the delivery section does not say the team inside your session needs Node.js');
+});
+
+// F1: what is main's reaches main in each place: a pane at the end of its turn; inside this session in the final
+// report of a run main started or resumed, else by SendMessage, because a run another role resumed reports to that role.
+const F1_RULES = [
+  { name: 'F1 a pane puts what is main\'s in a TO main: block at the end of its turn (every agent)', file: 'briefs.md', marker: '## Every agent', words: ['As a pane, put it in a `TO main:` block at the end of your turn'] },
+  { name: 'F1 inside this session, in a run main started or resumed, the TO main: block is in the final report (every agent)', file: 'briefs.md', marker: '## Every agent', words: ['in a run `main` started or resumed, put the `TO main:` block in your final report'] },
+  { name: 'F1 inside this session, in a run another role resumed, what is main\'s goes by SendMessage, never only in the final report (every agent)', file: 'briefs.md', marker: '## Every agent', words: ['in a run another role resumed', 'send what is main\'s to `main` with SendMessage the moment you have it, never only in your final report'] },
+  { name: 'F1 the common brief says how a role inside this session reaches main', file: 'briefs.md', marker: '## The brief files', words: ['in the final report of a run `main` started or resumed, else by SendMessage to `main`'] },
+  { name: 'F1 the setup says how a role inside this session reaches main', file: 'SKILL.md', marker: '## The setup: herdr panes, or this session', words: ['the `TO main:` block in the final report of a run `main` started or resumed, else by SendMessage to `main`'] },
+];
+
+for (const { name, file, marker, words } of F1_RULES) {
+  test(`${file} ${marker}: ${name}`, () => {
+    const text = section(read(join(SKILL, file)), marker);
+    for (const word of words) assert.ok(text.includes(word), `"${word}" is missing from ${file} "${marker}"`);
+  });
+}

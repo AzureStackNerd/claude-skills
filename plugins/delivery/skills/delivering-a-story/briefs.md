@@ -37,7 +37,8 @@ cost the hours. The product owner writes, in the story's scratch path:
   the docs or rows it builds on, by section, not whole; where the work lives (the worktree or branch, absolute paths,
   and that the panes never write anywhere else); the time box with a target time per gate; the project file's brief
   rules; the message rules below (`hc send` to the other pane, in single quotes, starting with `FROM <pane>:`; a
-  `TO main:` for what is main's; an AC change is never decided between panes; one message per settled point; end your
+  `TO main:` for what is main's (inside this session, in the final report of a run `main` started or resumed, else by
+  SendMessage to `main`); an AC change is never decided between panes; one message per settled point; end your
   turn only to wait for an answer you need, never wait, sleep or poll; inside this session, the rules of "Inside this
   session" below instead of `hc send`, with the path of the story's `team.md`); the story's `Security role: on` or
   `Security role: off` line, when its backlog item gives one (SKILL.md, "Starting the panes"); and what not to read.
@@ -75,8 +76,11 @@ cost the hours. The product owner writes, in the story's scratch path:
   never also by message, and when that one is another role, append the report to your log too before your run ends.
   Send anything for anyone else, `main` included, with SendMessage the moment you have it. Everywhere else in this
   file, "pane" means you too, and "message" means this.
-- **What is `main`'s goes to `main`**, as a `TO main:` block at the end of your turn: an AC change, a what-point, a
-  question for the stakeholder, and READY, AGREED, DONE or BLOCKED. A point that changes, narrows or drops an AC is
+- **What is `main`'s goes to `main`**: an AC change, a what-point, a question for the stakeholder, and READY, AGREED,
+  DONE or BLOCKED. As a pane, put it in a `TO main:` block at the end of your turn. Inside this session it depends on
+  who woke your run: in a run `main` started or resumed, put the `TO main:` block in your final report, which goes to
+  `main`; in a run another role resumed, your final report goes to that role, so send what is main's to `main` with
+  SendMessage the moment you have it, never only in your final report. A point that changes, narrows or drops an AC is
   never decided between two panes; the Scrum Master sets a pane straight that does.
 - **One writer per file.** The Architect writes the refinement, the product owner only its answers to open points, and
   the Developer only its "How" section and `<refinement>.candidate.md`; the Developer writes the source and the docs,
