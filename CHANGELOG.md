@@ -3,6 +3,15 @@
 Changes per plugin, newest first. This file starts with `docs` 0.1.0. For `delivery` up to 0.13.0, see
 [Upgrading delivery](README.md#upgrading-delivery) in `README.md`: a note for 0.3.0 and for 0.5.0 to 0.13.0.
 
+## delivery 0.14.1 (2026-12-15)
+
+- Inside the session, a compaction of the product owner's own session no longer reads as the end of the roles: they
+  survive it (seen with every role idle at the compaction), so the product owner re-reads `team.md` and the gate
+  files and goes on with the same roles. After a restart the roles in a left-over `team.md` are gone and replaced.
+- A failed role is stopped with TaskStop only when its run is still going; a role whose run has ended answers "No
+  task found" or "not running" and has nothing to stop. Either way nobody messages it again. The close stops every
+  role still running.
+
 ## delivery 0.14.0 (2026-12-15)
 
 - herdr is optional. At a story's start the product owner runs the new `team-mode.mjs`, which prints `panes` or

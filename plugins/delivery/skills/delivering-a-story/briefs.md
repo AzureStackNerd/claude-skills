@@ -88,8 +88,8 @@ cost the hours. The product owner writes, in the story's scratch path:
   starting a pane that will write the tree, close every pane of this story that has touched it: a pane whose turn
   failed ("Prompt is too long", a 403) is **not** gone, it wakes on its next message and writes under its replacement.
   Close it with `hc kill <name>` and `hc rm <address>`, and check with `hc ls` that it is gone, never
-  only by its last report. Inside this session, a failed role is stopped with TaskStop, its line in `team.md` is
-  rewritten for its replacement, and nobody messages it again (SKILL.md, "Inside this session").
+  only by its last report. Inside this session, a failed role is stopped with TaskStop if its run is still going, its
+  line in `team.md` is rewritten for its replacement, and nobody messages it again (SKILL.md, "Inside this session").
 - **A dead agent's state goes on disk as it is made**, never only in its report: the site list, each test and its red
   line, each mutation, and what is still open, appended to the story's gate files as each area finishes. A
   replacement then reads those files instead of rebuilding the state from a message. A message sent to a busy agent

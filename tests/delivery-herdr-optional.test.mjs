@@ -212,14 +212,24 @@ test('AC6 the Scrum Master watches the roles inside this session: each role logs
 
 // ---- AC7, S12, S16, S52: a failed role is replaced inside this session ----
 
-test('AC7 a failed role is replaced inside this session: a stopped role is never messaged again', () => {
-  assert.ok(flat(skillText()).includes('message a stopped role again'), '"message a stopped role again" is missing from SKILL.md');
+test('AC7 a failed role is replaced inside this session: TaskStop only a run still going, never message the old role', () => {
+  // 0.14.1: a live run (2026-12-15) saw every TaskStop on an ended run answer "No task found".
+  const text = section(skillText(), '### Inside this session');
+  for (const word of ['TaskStop it if its run is still going', '"No task found" or "not running"', 'Never message the old role again']) {
+    assert.ok(text.includes(word), `"${word}" is missing from SKILL.md "### Inside this session"`);
+  }
 });
 
-test('AC7 S16 S52 after a restart the roles did not survive; after a compaction team.md and the gate files are re-read', () => {
-  const text = flat(skillText());
-  for (const word of ['did not survive', 're-read `team.md` and the gate files']) {
-    assert.ok(text.includes(word), `"${word}" is missing from SKILL.md`);
+test('AC7 S16 S52 roles survive a compaction and team.md is re-read; after a restart they did not survive', () => {
+  // 0.14.1: a live run (2026-12-15) resumed a role after /compact; the old bullet read as if a compaction ended them.
+  const text = section(skillText(), '### Inside this session');
+  for (const word of [
+    'After a compaction of your own session**: the roles survive it, so start no fresh ones',
+    're-read `team.md` and the gate files',
+    'Seen with every role idle at the compaction; a role whose run went on across one is not checked',
+    'After a restart of your own session**: a `team.md` left from an earlier session means those roles did not survive',
+  ]) {
+    assert.ok(text.includes(word), `"${word}" is missing from SKILL.md "### Inside this session"`);
   }
 });
 
@@ -260,9 +270,24 @@ test('AC12 the front page names herdr as optional, with an upgrade note for deli
   assert.ok(readme.includes('Upgrading to delivery 0.14.0'), 'README.md has no "Upgrading to delivery 0.14.0" note');
 });
 
-test('AC12 delivery ships as 0.14.0', () => {
+test('AC12 delivery ships as 0.14.1', () => {
   const plugin = JSON.parse(readFileSync(join(ROOT, 'plugins', 'delivery', '.claude-plugin', 'plugin.json'), 'utf8'));
-  assert.equal(plugin.version, '0.14.0');
+  assert.equal(plugin.version, '0.14.1');
+});
+
+test('the README upgrade note for 0.14.1 keeps the roles across a compaction only as far as was seen', () => {
+  const notes = section(read(join(ROOT, 'README.md')), '## Upgrading delivery');
+  assert.ok(notes.includes('carry on after you compact the session (seen with every role idle at the compaction)'),
+    'README.md "## Upgrading delivery" has no scoped 0.14.1 compaction line');
+});
+
+test('delivery 0.14.1 has its CHANGELOG entry on the compaction and TaskStop wording', () => {
+  const changelog = read(join(ROOT, 'CHANGELOG.md'));
+  assert.match(changelog, /\n## delivery 0\.14\.1\b/, 'CHANGELOG.md has no "## delivery 0.14.1" entry');
+  const entry = section(changelog, '## delivery 0.14.1');
+  for (const word of ['survive', 'TaskStop only when its run is still going']) {
+    assert.ok(entry.includes(word), `"${word}" is missing from CHANGELOG.md "## delivery 0.14.1"`);
+  }
 });
 
 test('AC12 delivery 0.14.0 has its CHANGELOG entry', () => {
@@ -284,11 +309,11 @@ const SITE_RULES = [
   { name: 'AC3 "pane" elsewhere in the skill means a role inside this session too', file: 'SKILL.md', marker: '### Inside this session', words: ['"pane" means a role inside this session too'] },
   { name: 'AC6 each role logs what it sends to messages/<role>.md, a file and never a message (setup)', file: 'SKILL.md', marker: '### Inside this session', words: ['`messages/<role>.md`', 'The copy is a file, never a message'] },
   { name: 'AC3 one session per story holds for the roles inside this session too', file: 'SKILL.md', marker: '## The setup: herdr panes, or this session', words: ['That holds for the panes and the roles inside this session'] },
-  { name: 'AC8 S18 step 7 sends the lessons to the Scrum Master\'s team.md address and closes inside this session', file: 'SKILL.md', marker: '## The product owner\'s part', words: ['the lessons go to the Scrum Master\'s address in `team.md`', 'TaskStop every role and empty `team.md`'] },
+  { name: 'AC8 S18 step 7 sends the lessons to the Scrum Master\'s team.md address and closes inside this session', file: 'SKILL.md', marker: '## The product owner\'s part', words: ['the lessons go to the Scrum Master\'s address in `team.md`', 'TaskStop every role still running and empty `team.md`'] },
   { name: 'AC3 the cost line counts what the receiving role reads inside this session', file: 'SKILL.md', marker: '## Cost: what a story reads and where it goes', words: ['inside this session, what the receiving role reads'] },
   { name: 'AC4 the common brief gives the in-session rules and the team.md path', file: 'briefs.md', marker: '## The brief files', words: ['the rules of "Inside this session" below instead of `hc send`', 'with the path of the story\'s `team.md`'] },
   { name: 'AC4 a role sends by SendMessage to the team.md address, re-read before each send (every agent)', file: 'briefs.md', marker: '## Every agent', words: ['re-read `team.md` before every SendMessage', '`FROM <your role>:`'] },
-  { name: 'AC7 a failed role is stopped, its team.md line rewritten, and never messaged again (every agent)', file: 'briefs.md', marker: '## Every agent', words: ['a failed role is stopped with TaskStop', 'its line in `team.md` is rewritten for its replacement', 'nobody messages it again'] },
+  { name: 'AC7 a failed role is stopped, its team.md line rewritten, and never messaged again (every agent)', file: 'briefs.md', marker: '## Every agent', words: ['a failed role is stopped with TaskStop if its run is still going', 'its line in `team.md` is rewritten for its replacement', 'nobody messages it again'] },
   { name: 'AC6 brief 6 reads every messages/*.md inside this session and answers by SendMessage', file: 'briefs.md', marker: '## 6.', words: ['read every `messages/*.md`', 'answer no logged line', 'your gate status to `main` by SendMessage'] },
 ];
 

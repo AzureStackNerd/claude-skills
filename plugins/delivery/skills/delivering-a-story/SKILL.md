@@ -252,14 +252,17 @@ bullets below say what to do instead.
   message, because any answer from the Scrum Master would be its final report and wake the sender. The Scrum Master
   reads every `messages/*.md` at every gate and whenever `main` asks, sets a slip straight with that role by
   SendMessage, and sends its gate status to `main` with SendMessage.
-- **A role whose turn fails** (an API error, "Prompt is too long"): tell the user which role failed and why, stop it
-  with TaskStop, start its replacement as above with a brief that reads the story's gate files, and rewrite its line
-  in `team.md`. Never message a stopped role again: a stopped role wakes on a message.
+- **A role whose turn fails** (an API error, "Prompt is too long"): tell the user which role failed and why, TaskStop
+  it if its run is still going (a run that has ended answers "No task found" or "not running": nothing is left to
+  stop), start its replacement as above with a brief that reads the story's gate files, and rewrite its line in `team.md`. Never
+  message the old role again: a role wakes on a message, whether it was stopped or its run had ended.
 - **At the close** (step 7), after the retrospective, and **at the time box's end**: TaskStop every role still running,
   send none of them anything more, and empty `team.md`.
-- **After a restart or a compaction of your own session**: a `team.md` left from an earlier session means those roles
-  did not survive; tell the user, start fresh roles that read the story's gate files, and rewrite `team.md`. After a
-  compaction, re-read `team.md` and the gate files before you send anything.
+- **After a compaction of your own session**: the roles survive it, so start no fresh ones; re-read `team.md` and the
+  gate files before you send anything, and send to the addresses in `team.md` as before. (Seen with every role idle
+  at the compaction; a role whose run went on across one is not checked.)
+- **After a restart of your own session**: a `team.md` left from an earlier session means those roles did not
+  survive; tell the user, start fresh roles that read the story's gate files, and rewrite `team.md`.
 
 A story runs in one session, with a handoff only at its end, never between its gates. That holds for the panes and the
 roles inside this session, which
@@ -459,7 +462,7 @@ the estimate of the GO can still move there.
    would do differently), each sent by the pane to `scrummaster` directly; tell `scrummaster` which panes will send lessons, so it saves them, with the endsession skill, only once all have arrived, and reports
    what it saved (brief 6); lessons kept in your own context can be lost to compaction. Only then close each pane with
    `hc kill <name>` and `hc rm <address>`. Inside this session, the lessons go to the Scrum Master's address in
-   `team.md`, and the close is the one under "Inside this session": TaskStop every role and empty `team.md`.
+   `team.md`, and the close is the one under "Inside this session": TaskStop every role still running and empty `team.md`.
 
 ## Cost: what a story reads and where it goes
 

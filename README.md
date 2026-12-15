@@ -150,6 +150,11 @@ stayed out of design and build, says APPROVE.
 Each note tells an existing `delivery` user what to change in their project file, or that nothing changes. Newest
 first.
 
+**Upgrading to delivery 0.14.1:** nothing in a repository's project file changes. Inside your session, the roles
+now carry on after you compact the session (seen with every role idle at the compaction); a restart still replaces
+them. A failed role is stopped only when its run
+is still going.
+
 **Upgrading to delivery 0.14.0:** herdr is optional. At a story's start the product owner runs `team-mode.mjs`,
 which says whether this session runs in a herdr terminal with `hc` found, and tells you which way the team runs and
 why. In a herdr terminal nothing changes. Without herdr, or outside a herdr terminal, the team runs inside your
