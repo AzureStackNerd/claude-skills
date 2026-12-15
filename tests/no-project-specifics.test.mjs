@@ -122,9 +122,22 @@ test('no file of the skill names a project, its folders, its tools or its backlo
   assert.deepEqual(FILES.flatMap((file) => termHits(file, read(file))), []);
 });
 
-test('the plugin scan reads both plugins, their scripts included', () => {
+// The docs plugin's skill runs in any repository too: the same terms are kept out of it.
+const DOCS_SKILL = join(PLUGINS, 'docs', 'skills', 'writing-user-docs');
+const DOCS_FILES = filesOf(DOCS_SKILL);
+
+test('no file of the writing-user-docs skill names a project, its folders, its tools or a backlog\'s words', () => {
+  for (const file of ['SKILL.md', 'briefs.md', 'house-style.md']) {
+    assert.ok(DOCS_FILES.includes(file), `${file} is not among the files the scan reads: ${DOCS_FILES.join(', ')}`);
+  }
+  assert.deepEqual(DOCS_FILES.flatMap((file) => termHits(file, readFileSync(join(DOCS_SKILL, file), 'utf8'))), []);
+});
+
+test('the plugin scan reads every plugin, their scripts included', () => {
   for (const file of ['delivery/skills/delivering-a-story/SKILL.md', 'session/commands/handoff.md',
-    'session/commands/endsession.md', 'session/scripts/Test-Handoff.ps1']) {
+    'session/commands/endsession.md', 'session/scripts/Test-Handoff.ps1', 'reader/bin/read-ask',
+    'reader/skills/read-ask/SKILL.md', 'docs/skills/writing-user-docs/SKILL.md',
+    'docs/skills/writing-user-docs/briefs.md', 'docs/skills/writing-user-docs/house-style.md']) {
     assert.ok(PLUGIN_FILES.includes(file), `${file} is not among the files the scan reads`);
   }
 });

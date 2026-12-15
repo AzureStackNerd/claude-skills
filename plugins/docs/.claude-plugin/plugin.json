@@ -1,0 +1,10 @@
+{
+  "name": "docs",
+  "version": "0.1.0",
+  "description": "The writing-user-docs skill: a small team (product owner, marketing and communication specialist, writer, developer) rewrites or creates a README or other user-facing page so a newcomer understands within 30 seconds what the product does and why they want it, while every fact a reader needs stays true and present.",
+  "author": {
+    "name": "AzureStackNerd"
+  },
+  "repository": "https://github.com/AzureStackNerd/claude-skills",
+  "license": "MIT"
+}

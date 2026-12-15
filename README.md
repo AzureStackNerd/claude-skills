@@ -5,6 +5,7 @@ AzureStackNerd's Claude Code plugins, as the marketplace `azurestacknerd-skills`
 | Plugin | What it gives |
 | --- | --- |
 | `delivery` | The skill `delivery:delivering-a-story`: refine, design, build and review a backlog story with a Scrum team (Architect, Developer, TestWriter, Reviewer, Scrum Master, and an optional security role) as herdr panes, in any repository that has a `.claude/delivery.md` |
+| `docs` | The skill `docs:writing-user-docs`: a small team (product owner, marketing and communication specialist, writer, developer) rewrites or creates a README or other user-facing page so a newcomer understands within 30 seconds what the product does and why they want it, while every fact a reader needs stays true and present. A paragraph fix takes a shorter path: the writer and the developer's checks |
 | `reader` | The command `read-ask` and its skill: a cheaper, read-only model answers a reconnaissance question (where is X, what calls Y, what does this doc say), so only its short answer enters your context. Haiku by default; your own settings file or model through `READER_SETTINGS` / `READER_MODEL` |
 | `session` | The commands `/session:handoff` (write the NeoCortex handoff memory and check it with the bundled `scripts/Test-Handoff.ps1`, which needs PowerShell 7) and `/session:endsession` (persist durable learnings to NeoCortex). They replace the per-pc copies in `~/.claude/commands/`; delete those on each pc once the plugin is installed |
 
@@ -16,6 +17,7 @@ instructions or memory may tune it (another model for a role, a stricter rule), 
 | Plugin | Needs |
 | --- | --- |
 | `delivery` | herdr and its `hc` command line for the team's panes; Node.js for the two checkers and `team-wait.mjs`; a `.claude/delivery.md` in each repository that delivers stories |
+| `docs` | Subagents (the `Agent` tool) and `git`; the repository's own test, lint and render commands, which its developer role runs |
 | `reader` | The `claude` command on PATH and bash (Git Bash on Windows). A settings file of your own should set its model, or the CLI's default model runs |
 | `session` | A NeoCortex MCP server, where the handoff and the learnings are stored; PowerShell 7 (`pwsh`) for `Test-Handoff.ps1` |
 
@@ -29,6 +31,7 @@ claude plugin marketplace add AzureStackNerd/claude-skills
 claude plugin install delivery@azurestacknerd-skills
 claude plugin install session@azurestacknerd-skills
 claude plugin install reader@azurestacknerd-skills
+claude plugin install docs@azurestacknerd-skills
 claude plugin details delivery
 claude plugin details session
 ```
@@ -45,6 +48,7 @@ claude plugin marketplace update azurestacknerd-skills
 claude plugin update delivery@azurestacknerd-skills
 claude plugin update session@azurestacknerd-skills
 claude plugin update reader@azurestacknerd-skills
+claude plugin update docs@azurestacknerd-skills
 ```
 
 A pc gets a new copy of a plugin only when `version` in its `plugins/<plugin>/.claude-plugin/plugin.json` changes, so
@@ -120,7 +124,7 @@ In a repository without one, the skill stops at the start of a story and offers 
 Scripts use Node's standard library only. From the repository root:
 
 ```shell
-node --test --test-concurrency=4 plugins/delivery/skills/delivering-a-story/check-refinement.test.mjs plugins/delivery/skills/delivering-a-story/check-gate.test.mjs plugins/delivery/skills/delivering-a-story/team-wait.test.mjs tests/no-project-specifics.test.mjs tests/delivery-speed-rules.test.mjs tests/delivery-slim-rules.test.mjs tests/delivery-direct-messages.test.mjs tests/delivery-review-sentences.test.mjs tests/delivery-decision-lookup.test.mjs tests/delivery-gate1-today.test.mjs tests/session-plugin.test.mjs tests/reader.test.mjs
+node --test --test-concurrency=4 plugins/delivery/skills/delivering-a-story/check-refinement.test.mjs plugins/delivery/skills/delivering-a-story/check-gate.test.mjs plugins/delivery/skills/delivering-a-story/team-wait.test.mjs tests/no-project-specifics.test.mjs tests/delivery-speed-rules.test.mjs tests/delivery-slim-rules.test.mjs tests/delivery-direct-messages.test.mjs tests/delivery-review-sentences.test.mjs tests/delivery-decision-lookup.test.mjs tests/delivery-gate1-today.test.mjs tests/session-plugin.test.mjs tests/reader.test.mjs tests/docs-writing-user-docs.test.mjs
 claude plugin validate .
 pwsh -NoProfile -Command "Invoke-Pester -Path plugins/session/scripts/Test-Handoff.Tests.ps1"
 ```

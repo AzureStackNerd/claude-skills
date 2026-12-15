@@ -19,6 +19,11 @@
       "name": "reader",
       "source": "./plugins/reader",
       "description": "read-ask: reconnaissance reads on a cheaper read-only model, so only its short answer enters your context"
+    },
+    {
+      "name": "docs",
+      "source": "./plugins/docs",
+      "description": "writing-user-docs: a small team rewrites or creates a README or other user page so a newcomer gets it in 30 seconds, every fact kept true"
     }
   ]
 }
